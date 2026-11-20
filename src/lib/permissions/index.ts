@@ -26,6 +26,8 @@ const PERMISSIONS = {
   "psychologists.manage": ["ADMIN"],
   "coverage.view": ["ADMIN"],
   "coverage.manage": ["ADMIN"],
+  "family.view": ["ADMIN"],
+  "family.manage": ["ADMIN"],
   "system.view": ["ADMIN"],
   "system.manage": ["ADMIN"],
   "crisis.view": ["ADMIN"],
