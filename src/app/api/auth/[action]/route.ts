@@ -170,14 +170,14 @@ async function refresh() {
 async function logout() {
   const refreshToken = (await cookies()).get(REFRESH_COOKIE)?.value;
   if (refreshToken) {
-    try {
-      await backend("/auth/admin/logout", {
-        method: "POST",
-        headers: { Cookie: `${BACKEND_REFRESH_COOKIE}=${encodeURIComponent(refreshToken)}` },
-      });
-    } catch {
-      // Logout is idempotent; local cookies are cleared regardless.
-    }
+    // An unreachable API throws into handle() (502). Either way the cookies stay: dropping them while the backend
+    // still holds a live refresh session would leave that session unrevocable from here. Logout is idempotent,
+    // so the retry is safe.
+    const res = await backend("/auth/admin/logout", {
+      method: "POST",
+      headers: { Cookie: `${BACKEND_REFRESH_COOKIE}=${encodeURIComponent(refreshToken)}` },
+    });
+    if (!res.ok) return json({ message: "Could not sign out. Please try again." }, res.status >= 500 ? 502 : res.status);
   }
   await clearSession();
   return json({ status: "signed_out" });
