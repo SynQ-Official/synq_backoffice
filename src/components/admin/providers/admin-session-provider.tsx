@@ -78,11 +78,13 @@ export function AdminSessionProvider({
   }, [redirectToSignIn]);
 
   const signOut = useCallback(async () => {
+    // Leave only once the server has ended the session; if it could not, the admin stays signed in and can retry.
     try {
       await authApi.logout();
-    } finally {
-      router.replace(`${SIGNIN_PATH}?reason=signed_out`);
+    } catch {
+      return;
     }
+    router.replace(`${SIGNIN_PATH}?reason=signed_out`);
   }, [router]);
 
   const value = useMemo<AdminSessionValue | null>(() => {
