@@ -429,6 +429,13 @@ export interface PsychologistDirectoryEntry {
   /** Patient requests this clinician has not answered yet. */
   awaitingClinician: number;
   oldestRequestAt: string | null;
+  /** Latest licence verification. A REJECTED one on a PENDING account marks a resubmission. */
+  latestLicenseVerification: {
+    status: LicenseStatus;
+    rejectionReason: string | null;
+    createdAt: string;
+    verifiedAt: string | null;
+  } | null;
 }
 
 export interface PatientAssignment {

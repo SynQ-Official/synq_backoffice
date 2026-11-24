@@ -59,6 +59,9 @@ async function readBody<T>(req: NextRequest): Promise<Partial<T>> {
 
 function authFailure(res: Response, payload: unknown, fallback: string) {
   if (res.status === 429) return json({ message: "Too many attempts. Please wait a few minutes and try again." }, 429);
+  if (res.status === 502 || res.status === 503 || res.status === 504) {
+    return json({ message: `Cannot reach the SynQ API at ${API_BASE}.` }, 502);
+  }
   return json({ message: errorMessage(payload, fallback) }, res.status);
 }
 

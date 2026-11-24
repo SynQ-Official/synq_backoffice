@@ -11,6 +11,8 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly status: number,
+    /** Machine-readable backend error code (e.g. LICENSE_ALREADY_REJECTED), when present. */
+    public readonly code?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -95,7 +97,8 @@ async function send(path: string, init: { method?: string; query?: QueryParams; 
       ? await res.json().catch(() => null)
       : null;
     if (res.status === 401) notifySessionExpired();
-    throw new ApiError(messageFrom(payload, res.status), res.status);
+    const code = payload && typeof payload === "object" && "code" in payload && typeof payload.code === "string" ? payload.code : undefined;
+    throw new ApiError(messageFrom(payload, res.status), res.status, code);
   }
   return res;
 }

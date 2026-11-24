@@ -8,10 +8,12 @@ import {
   HeartHandshake,
   HeartPulse,
   LayoutDashboard,
+  LifeBuoy,
   CalendarClock,
   UserCog,
   ShieldAlert,
   Siren,
+  Sparkles,
   Stethoscope,
   Users,
   UserRoundCheck,
@@ -53,12 +55,14 @@ export const NAVIGATION: NavGroup[] = [
     items: [
       { label: "Crisis Events", href: "/admin/crisis-events", icon: Siren, permissions: ["crisis.view"] },
       { label: "Clinical Alerts", href: "/admin/clinical-alerts", icon: ShieldAlert, permissions: ["alerts.view"] },
+      { label: "Emergency cases", href: "/admin/emergency", icon: LifeBuoy, permissions: ["emergency.view"] },
     ],
   },
   {
     label: "Analytics",
     items: [
       { label: "Detection Quality", href: "/admin/model-drift", icon: Gauge, permissions: ["analytics.view"] },
+      { label: "AI Quality Center", href: "/admin/ai-quality", icon: Sparkles, permissions: ["analytics.view"] },
     ],
   },
   {

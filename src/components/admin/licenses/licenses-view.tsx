@@ -14,13 +14,15 @@ import { PrivacyNote } from "@/components/admin/shared/detail";
 import { Field, FormDialog } from "@/components/admin/shared/form-dialog";
 import { PageHeader } from "@/components/admin/shared/page-header";
 import { StatusBadge } from "@/components/admin/shared/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { useApiMutation } from "@/hooks/admin/use-api-mutation";
-import { useApiQuery } from "@/hooks/admin/use-api-query";
+import { invalidateQueries, useApiQuery } from "@/hooks/admin/use-api-query";
 import { useListState } from "@/hooks/admin/use-list-state";
 import { psychologistsApi, type DirectoryFilters } from "@/lib/api/assignments";
 import { licensesApi } from "@/lib/api/operations";
 import { CLINICIAN_ROLE_LABELS, LICENSE_AUTHORITY_LABELS, PSYCHOLOGIST_STATUS_META } from "@/lib/constants/status";
 import { formatDate } from "@/lib/formatters";
+import { isResubmission } from "@/lib/licenses";
 import {
   LICENSE_AUTHORITIES,
   PSYCHOLOGIST_STATUSES,
@@ -173,6 +175,13 @@ export function LicensesView({ focus }: { focus?: string }) {
     invalidate: ["psychologists", "clinics", "clinical-alerts"],
     successMessage: "Rejection recorded",
     onSuccess: () => setRejecting(null),
+    onError: (error) => {
+      // Already rejected (409): the list is stale, so refetch and close the dialog instead of leaving a dead form open.
+      if (error.code === "LICENSE_ALREADY_REJECTED") {
+        invalidateQueries("psychologists", "clinics", "clinical-alerts");
+        setRejecting(null);
+      }
+    },
   });
 
   const columns: Column<PsychologistDirectoryEntry>[] = [
@@ -181,9 +190,20 @@ export function LicensesView({ focus }: { focus?: string }) {
       header: "Clinician",
       hideable: false,
       cell: (p) => (
-        <div>
-          <p className="font-medium">{`${p.firstName} ${p.lastName}`.trim() || "Unnamed clinician"}</p>
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-2 font-medium">
+            {`${p.firstName} ${p.lastName}`.trim() || "Unnamed clinician"}
+            {isResubmission(p) && <Badge tone="warning">Resubmission</Badge>}
+          </p>
           <p className="text-xs text-muted-foreground">{p.email}</p>
+          {isResubmission(p) && p.latestLicenseVerification && (
+            <p
+              className="mt-1 max-w-xs truncate text-xs text-muted-foreground"
+              title={p.latestLicenseVerification.rejectionReason ?? undefined}
+            >
+              Previously rejected {formatDate(p.latestLicenseVerification.createdAt)}: {p.latestLicenseVerification.rejectionReason ?? "no reason recorded"}
+            </p>
+          )}
         </div>
       ),
     },
@@ -258,7 +278,7 @@ export function LicensesView({ focus }: { focus?: string }) {
           <ul className="space-y-1 text-[13px] text-muted-foreground">
             <li>· Check the licence number against the issuing authority&apos;s public register before recording a decision.</li>
             <li>· A verified licence lets the clinician receive routed clinical alerts and take crisis coverage.</li>
-            <li>· A rejection is final for that submission — submit a new verification once new evidence is available.</li>
+            <li>· A rejected clinician can resubmit from the clinician app. Their resubmission appears here as PENDING with a Resubmission badge.</li>
           </ul>
           <PrivacyNote>Clinician identity documents and register screenshots are not stored in SynQ and cannot be attached here.</PrivacyNote>
         </div>
@@ -283,7 +303,11 @@ export function LicensesView({ focus }: { focus?: string }) {
         reason={{ label: "Rejection reason", placeholder: "e.g. Licence not found in the DHA register", maxLength: 300 }}
         isPending={reject.isPending}
         onConfirm={async (reason) => !!(await reject.mutate(reason))}
-      />
+      >
+        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-[13px] text-foreground">
+          This reason is e-mailed to the clinician exactly as written. Check spelling and wording before you confirm.
+        </p>
+      </ConfirmDialog>
     </div>
   );
 }

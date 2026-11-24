@@ -111,7 +111,7 @@ export function formatDuration(seconds: number | null | undefined): string {
 }
 
 export function patientRef(patientNumber: number | null | undefined): string {
-  return patientNumber === null || patientNumber === undefined ? "Anonymous" : `VM-${patientNumber}`;
+  return patientNumber === null || patientNumber === undefined ? "Anonymous" : `SQ-${patientNumber}`;
 }
 
 export function shortId(id: string | null | undefined): string {
