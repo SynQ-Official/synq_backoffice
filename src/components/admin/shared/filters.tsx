@@ -29,12 +29,14 @@ export function SearchInput({
   placeholder = "Search…",
   className,
   delay = 350,
+  maxLength,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
   delay?: number;
+  maxLength?: number;
 }) {
   const [draft, setDraft] = useState(value);
   const [synced, setSynced] = useState(value);
@@ -57,6 +59,7 @@ export function SearchInput({
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         placeholder={placeholder}
+        maxLength={maxLength}
         className="pl-8"
         aria-label={placeholder}
       />

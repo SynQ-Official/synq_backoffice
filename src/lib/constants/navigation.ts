@@ -1,6 +1,7 @@
 import {
   Bell,
   BellRing,
+  BookOpen,
   Building2,
   Download,
   FileBadge,
@@ -73,6 +74,7 @@ export const NAVIGATION: NavGroup[] = [
       { label: "Psychologists", href: "/admin/psychologists", icon: UserCog, permissions: ["psychologists.view"] },
       { label: "Assignments", href: "/admin/assignments", icon: UserRoundCheck, permissions: ["assignments.view"] },
       { label: "Family access", href: "/admin/family", icon: HeartHandshake, permissions: ["family.view"] },
+      { label: "Parent library", href: "/admin/parent-library", icon: BookOpen, permissions: ["parent-library.view"] },
       { label: "Coverage", href: "/admin/coverage", icon: CalendarClock, permissions: ["coverage.view"] },
       { label: "Licenses", href: "/admin/licenses", icon: FileBadge, permissions: ["licenses.manage"] },
     ],
