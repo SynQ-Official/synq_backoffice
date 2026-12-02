@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AdminSessionProvider } from "@/components/admin/providers/admin-session-provider";
 import { ErrorState } from "@/components/admin/shared/states";
+import { LiveEvents } from "./live-events";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 
@@ -63,6 +64,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </FullScreenMessage>
       )}
     >
+      <LiveEvents />
       <TooltipProvider delayDuration={200}>
         <div className="flex min-h-dvh bg-background">
           <Sidebar collapsed={collapsed} onToggle={toggle} />
