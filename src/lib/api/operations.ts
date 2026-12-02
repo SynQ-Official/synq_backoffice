@@ -2,6 +2,7 @@ import { api, apiDownload } from "./client";
 import type {
   AdminNotification,
   Clinic,
+  ClinicAccessRequest,
   ClinicInput,
   LicenseVerification,
   LicenseVerifyInput,
@@ -34,6 +35,10 @@ export const notificationsApi = {
   broadcast: (input: BroadcastInput) => api.post<{ audience: string; sent: number }>("/notifications/broadcast", input),
   markRead: (id: string) => api.patch<AdminNotification>(`/notifications/${id}/read`),
   remove: (id: string) => api.delete<{ id: string; deleted: boolean }>(`/notifications/${id}`),
+};
+
+export const clinicRequestsApi = {
+  list: (query: PageQuery) => api.get<Paginated<ClinicAccessRequest>>("/clinic-access-requests", { ...query }),
 };
 
 export const clinicsApi = {

@@ -8,6 +8,7 @@ import {
   Gauge,
   HeartHandshake,
   HeartPulse,
+  Inbox,
   LayoutDashboard,
   LifeBuoy,
   CalendarClock,
@@ -71,6 +72,7 @@ export const NAVIGATION: NavGroup[] = [
     items: [
       { label: "Notifications", href: "/admin/notifications", icon: BellRing, permissions: ["notifications.view"] },
       { label: "Clinics", href: "/admin/clinics", icon: Building2, permissions: ["clinics.view"] },
+      { label: "Clinic requests", href: "/admin/clinic-requests", icon: Inbox, permissions: ["clinic-requests.view"] },
       { label: "Psychologists", href: "/admin/psychologists", icon: UserCog, permissions: ["psychologists.view"] },
       { label: "Assignments", href: "/admin/assignments", icon: UserRoundCheck, permissions: ["assignments.view"] },
       { label: "Family access", href: "/admin/family", icon: HeartHandshake, permissions: ["family.view"] },
@@ -109,6 +111,7 @@ const TARGETS: Record<NotificationReferenceKind, (id: string) => NotificationTar
   COVERAGE: () => ({ href: "/admin/coverage", label: "Coverage", permission: "coverage.view" }),
   LICENSE: (id) => ({ href: `/admin/licenses?focus=${id}`, label: "Licenses", permission: "licenses.manage" }),
   PATIENT: (id) => ({ href: `/admin/users/${id}`, label: "Users", permission: "users.view" }),
+  CLINIC_REQUEST: () => ({ href: "/admin/clinic-requests", label: "Clinic requests", permission: "clinic-requests.view" }),
 };
 
 export function notificationTarget(reference: NotificationReference | null | undefined): NotificationTarget | null {

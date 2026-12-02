@@ -25,6 +25,7 @@ export const KIND_LABEL: Record<ParentLibraryKind, string> = {
   ROOM: "Room",
   DOCUMENT: "Document",
   LINK: "Link",
+  SCRIPT: "Crisis script",
 };
 
 export const CONDITION_LABEL: Record<ParentLibraryCondition, string> = {

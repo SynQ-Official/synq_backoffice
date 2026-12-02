@@ -261,7 +261,7 @@ export interface AlertsSummary {
 }
 
 
-export const PARENT_LIBRARY_KINDS = ["ACTION", "VIDEO", "ACTIVITY", "ROOM", "DOCUMENT", "LINK"] as const;
+export const PARENT_LIBRARY_KINDS = ["ACTION", "VIDEO", "ACTIVITY", "ROOM", "DOCUMENT", "LINK", "SCRIPT"] as const;
 export type ParentLibraryKind = (typeof PARENT_LIBRARY_KINDS)[number];
 export const PARENT_LIBRARY_CONDITIONS = ["ADHD", "BIPOLAR", "PSYCHOSIS"] as const;
 export type ParentLibraryCondition = (typeof PARENT_LIBRARY_CONDITIONS)[number];

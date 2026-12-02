@@ -46,6 +46,7 @@ const PERMISSIONS = {
   "notifications.manage": ["ADMIN"],
   "clinics.view": ["ADMIN"],
   "clinics.manage": ["ADMIN"],
+  "clinic-requests.view": ["ADMIN"],
   "parent-library.view": ["ADMIN"],
   "parent-library.manage": ["ADMIN"],
   "licenses.manage": ["ADMIN"],

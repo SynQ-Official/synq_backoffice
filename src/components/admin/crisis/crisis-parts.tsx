@@ -25,6 +25,12 @@ const REASON_MAX = 300;
 /** Statuses from which no further workflow transition is possible. */
 const CLOSED: CrisisStatus[] = ["RESOLVED", "FALSE_ALERT"];
 
+/** The admin who took the crisis, else the clinician who did. */
+function handlerOf(c: CrisisEvent): string {
+  const psy = c.handledByPsychologist;
+  return c.handledBy?.email ?? (psy ? `${psy.firstName} ${psy.lastName} (clinician)` : "Unassigned");
+}
+
 export function crisisColumns({ withPatient = true }: { withPatient?: boolean } = {}): Column<CrisisEvent>[] {
   const cols: Column<CrisisEvent>[] = [
     {
@@ -55,7 +61,7 @@ export function crisisColumns({ withPatient = true }: { withPatient?: boolean } 
       id: "owner",
       header: "Owner",
       hideBelow: "xl",
-      cell: (c) => <span className="truncate text-muted-foreground">{c.handledBy?.email ?? "Unassigned"}</span>,
+      cell: (c) => <span className="truncate text-muted-foreground">{handlerOf(c)}</span>,
     },
   );
   return cols;
@@ -248,7 +254,7 @@ export function CrisisDrawer({ crisisId, onClose }: { crisisId: string | null; o
                   <span className="text-muted-foreground">Anonymous session</span>
                 )}
               </DetailRow>
-              <DetailRow label="Handler">{c.handledBy?.email ?? "Unassigned"}</DetailRow>
+              <DetailRow label="Handler">{handlerOf(c)}</DetailRow>
               <DetailRow label="Taken">{c.handledAt ? formatDateTime(c.handledAt) : "Not taken"}</DetailRow>
               <DetailRow label="Escalated">{c.escalatedAt ? formatDateTime(c.escalatedAt) : "Not escalated"}</DetailRow>
               <DetailRow label="SLA deadline">
