@@ -4,8 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Route } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ClinicianPicker } from "@/components/admin/shared/clinician-picker";
 import type { Column } from "@/components/admin/shared/data-table";
 import { CopyableId, DetailDrawer, DetailRow, DetailSection, PrivacyNote } from "@/components/admin/shared/detail";
 import { Field, FormDialog } from "@/components/admin/shared/form-dialog";
@@ -77,11 +77,7 @@ export function alertColumns(): Column<ClinicalAlert>[] {
   ];
 }
 
-/**
- * Reassigns an alert to another clinician. The admin API exposes no psychologist
- * roster, so the target is entered as a clinician identifier and validated by the
- * backend on submit.
- */
+/** Reassigns an alert to another active clinician chosen from the roster (the previous assignee is left out of the list). */
 function RerouteDialog({ alert, open, onOpenChange }: { alert: ClinicalAlert; open: boolean; onOpenChange: (open: boolean) => void }) {
   const [psychologistId, setPsychologistId] = useState("");
   const [reason, setReason] = useState("");
@@ -89,9 +85,8 @@ function RerouteDialog({ alert, open, onOpenChange }: { alert: ClinicalAlert; op
     invalidate: ["clinical-alerts", "crisis-events", "dashboard"],
     successMessage: "Alert rerouted",
   });
-  const idError = psychologistId.trim().length === 0 ? "A clinician identifier is required." : null;
   const reasonError = reason.trim().length === 0 ? "A reason is required." : null;
-  const valid = !idError && !reasonError && reason.length <= REASON_MAX;
+  const valid = psychologistId.length > 0 && !reasonError && reason.length <= REASON_MAX;
 
   return (
     <FormDialog
@@ -115,14 +110,8 @@ function RerouteDialog({ alert, open, onOpenChange }: { alert: ClinicalAlert; op
         }
       }}
     >
-      <Field label="Clinician identifier" htmlFor="reroute-psychologist" hint="The psychologist UUID the alert should be assigned to." error={psychologistId.length > 0 ? idError : null}>
-        <Input
-          id="reroute-psychologist"
-          value={psychologistId}
-          onChange={(e) => setPsychologistId(e.target.value)}
-          placeholder="3f1c9a6e-0d2b-4a71-9c1e-5b7d8f2a4c11"
-          className="font-mono text-xs"
-        />
+      <Field label="Clinician" htmlFor="reroute-psychologist" hint="Only active clinicians are listed. Someone who is away is flagged once chosen.">
+        <ClinicianPicker id="reroute-psychologist" value={psychologistId} onChange={setPsychologistId} exclude={alert.routedToId ? [alert.routedToId] : []} />
       </Field>
       <Field
         label="Reason"

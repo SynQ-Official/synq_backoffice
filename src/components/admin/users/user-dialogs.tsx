@@ -53,7 +53,7 @@ export function UserStatusDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Change account status"
-      description={`VM-${user.patientNumber} is currently ${USER_STATUS_META[user.status].label.toLowerCase()}. Blocking or suspending prevents the patient from signing in.`}
+      description={`SQ-${user.patientNumber} is currently ${USER_STATUS_META[user.status].label.toLowerCase()}. Blocking or suspending prevents the patient from signing in.`}
       submitLabel="Update status"
       isPending={mutation.isPending}
       canSubmit={valid}
@@ -111,7 +111,7 @@ export function UserEditDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Edit account details"
-      description={`Account fields for VM-${user.patientNumber}. Clinical fields are written by Mira and clinicians only.`}
+      description={`Account fields for SQ-${user.patientNumber}. Clinical fields are written by Mira and clinicians only.`}
       isPending={mutation.isPending}
       canSubmit={valid}
       onSubmit={() => void mutation.mutate(changes)}

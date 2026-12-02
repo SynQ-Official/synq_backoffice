@@ -260,3 +260,50 @@ export interface AlertsSummary {
   perDay: Array<{ day: string; severity: RiskLevel; count: number }>;
 }
 
+
+export const PARENT_LIBRARY_KINDS = ["ACTION", "VIDEO", "ACTIVITY", "ROOM", "DOCUMENT", "LINK", "SCRIPT"] as const;
+export type ParentLibraryKind = (typeof PARENT_LIBRARY_KINDS)[number];
+export const PARENT_LIBRARY_CONDITIONS = ["ADHD", "BIPOLAR", "PSYCHOSIS"] as const;
+export type ParentLibraryCondition = (typeof PARENT_LIBRARY_CONDITIONS)[number];
+export const PARENT_LIBRARY_STATUSES = ["DRAFT", "APPROVED", "ARCHIVED"] as const;
+export type ParentLibraryStatus = (typeof PARENT_LIBRARY_STATUSES)[number];
+
+export interface ParentLibraryItem {
+  id: string;
+  kind: ParentLibraryKind;
+  condition: ParentLibraryCondition | null;
+  tags: string[];
+  titleEn: string;
+  titleAr: string;
+  summaryEn: string;
+  summaryAr: string;
+  url: string | null;
+  status: ParentLibraryStatus;
+  createdById: string | null;
+  reviewedById: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ParentLibraryInput {
+  kind: ParentLibraryKind;
+  condition?: ParentLibraryCondition | null;
+  tags: string[];
+  titleEn: string;
+  titleAr: string;
+  summaryEn: string;
+  summaryAr: string;
+  url?: string | null;
+}
+
+export interface ParentLibraryFilters {
+  status?: ParentLibraryStatus;
+  kind?: ParentLibraryKind;
+  q?: string;
+}
+
+export interface ParentLibraryList {
+  data: ParentLibraryItem[];
+  meta: { total: number; canApprove: boolean; tags: string[] };
+}

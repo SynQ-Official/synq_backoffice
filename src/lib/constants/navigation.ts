@@ -1,17 +1,21 @@
 import {
   Bell,
   BellRing,
+  BookOpen,
   Building2,
   Download,
   FileBadge,
   Gauge,
   HeartHandshake,
   HeartPulse,
+  Inbox,
   LayoutDashboard,
+  LifeBuoy,
   CalendarClock,
   UserCog,
   ShieldAlert,
   Siren,
+  Sparkles,
   Stethoscope,
   Users,
   UserRoundCheck,
@@ -53,12 +57,14 @@ export const NAVIGATION: NavGroup[] = [
     items: [
       { label: "Crisis Events", href: "/admin/crisis-events", icon: Siren, permissions: ["crisis.view"] },
       { label: "Clinical Alerts", href: "/admin/clinical-alerts", icon: ShieldAlert, permissions: ["alerts.view"] },
+      { label: "Emergency cases", href: "/admin/emergency", icon: LifeBuoy, permissions: ["emergency.view"] },
     ],
   },
   {
     label: "Analytics",
     items: [
       { label: "Detection Quality", href: "/admin/model-drift", icon: Gauge, permissions: ["analytics.view"] },
+      { label: "AI Quality Center", href: "/admin/ai-quality", icon: Sparkles, permissions: ["analytics.view"] },
     ],
   },
   {
@@ -66,9 +72,11 @@ export const NAVIGATION: NavGroup[] = [
     items: [
       { label: "Notifications", href: "/admin/notifications", icon: BellRing, permissions: ["notifications.view"] },
       { label: "Clinics", href: "/admin/clinics", icon: Building2, permissions: ["clinics.view"] },
+      { label: "Clinic requests", href: "/admin/clinic-requests", icon: Inbox, permissions: ["clinic-requests.view"] },
       { label: "Psychologists", href: "/admin/psychologists", icon: UserCog, permissions: ["psychologists.view"] },
       { label: "Assignments", href: "/admin/assignments", icon: UserRoundCheck, permissions: ["assignments.view"] },
       { label: "Family access", href: "/admin/family", icon: HeartHandshake, permissions: ["family.view"] },
+      { label: "Parent library", href: "/admin/parent-library", icon: BookOpen, permissions: ["parent-library.view"] },
       { label: "Coverage", href: "/admin/coverage", icon: CalendarClock, permissions: ["coverage.view"] },
       { label: "Licenses", href: "/admin/licenses", icon: FileBadge, permissions: ["licenses.manage"] },
     ],
@@ -103,6 +111,7 @@ const TARGETS: Record<NotificationReferenceKind, (id: string) => NotificationTar
   COVERAGE: () => ({ href: "/admin/coverage", label: "Coverage", permission: "coverage.view" }),
   LICENSE: (id) => ({ href: `/admin/licenses?focus=${id}`, label: "Licenses", permission: "licenses.manage" }),
   PATIENT: (id) => ({ href: `/admin/users/${id}`, label: "Users", permission: "users.view" }),
+  CLINIC_REQUEST: () => ({ href: "/admin/clinic-requests", label: "Clinic requests", permission: "clinic-requests.view" }),
 };
 
 export function notificationTarget(reference: NotificationReference | null | undefined): NotificationTarget | null {

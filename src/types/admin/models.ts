@@ -198,6 +198,7 @@ export interface CrisisEvent {
   updatedAt: string;
   user: PatientRef | null;
   handledBy: { id: string; email: string } | null;
+  handledByPsychologist?: { id: string; firstName: string; lastName: string } | null;
   clinicalAlert: { id: string; status: AlertStatus; routedToId: string | null; slaDeadline?: string | null } | null;
 }
 
@@ -337,7 +338,8 @@ export type NotificationReferenceKind =
   | "PSYCHOLOGIST"
   | "COVERAGE"
   | "LICENSE"
-  | "PATIENT";
+  | "PATIENT"
+  | "CLINIC_REQUEST";
 
 /** The record a notification is about; `notificationTarget` maps it to the one page that owns that record. */
 export interface NotificationReference {
@@ -429,6 +431,13 @@ export interface PsychologistDirectoryEntry {
   /** Patient requests this clinician has not answered yet. */
   awaitingClinician: number;
   oldestRequestAt: string | null;
+  /** Latest licence verification. A REJECTED one on a PENDING account marks a resubmission. */
+  latestLicenseVerification: {
+    status: LicenseStatus;
+    rejectionReason: string | null;
+    createdAt: string;
+    verifiedAt: string | null;
+  } | null;
 }
 
 export interface PatientAssignment {
@@ -452,4 +461,19 @@ export interface AssignmentInput {
   userId: string;
   psychologistId: string;
   isPrimary?: boolean;
+}
+
+/* ------------------------------------------------------- Clinic requests */
+
+/** A request sent from the public website's /clinic-access form. */
+export interface ClinicAccessRequest {
+  id: string;
+  fullName: string;
+  email: string;
+  clinicName: string;
+  country: "AE" | "TN";
+  phone: string | null;
+  message: string | null;
+  language: "EN" | "AR";
+  createdAt: string;
 }

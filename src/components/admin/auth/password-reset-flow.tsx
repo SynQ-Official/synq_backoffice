@@ -146,7 +146,7 @@ export function ForgotPasswordFlow() {
                 type="email"
                 autoComplete="username"
                 autoFocus
-                placeholder="name@vitamind.health"
+                placeholder="name@synqae.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 aria-invalid={!!fieldError || undefined}

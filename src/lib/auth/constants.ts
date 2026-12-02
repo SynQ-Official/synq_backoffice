@@ -10,4 +10,4 @@ export const BACKEND_REFRESH_COOKIE = "admin_refresh_token";
 export const SIGNIN_PATH = "/auth/admin/signin";
 
 /** Fired on window when an API call returns 401 after the refresh attempt. */
-export const SESSION_EXPIRED_EVENT = "vitamind:session-expired";
+export const SESSION_EXPIRED_EVENT = "synq:session-expired";

@@ -2,6 +2,7 @@ import { api, apiDownload } from "./client";
 import type {
   AdminNotification,
   Clinic,
+  ClinicAccessRequest,
   ClinicInput,
   LicenseVerification,
   LicenseVerifyInput,
@@ -11,6 +12,11 @@ import type {
   NotificationType,
   PageQuery,
   Paginated,
+  ParentLibraryFilters,
+  ParentLibraryInput,
+  ParentLibraryItem,
+  ParentLibraryList,
+  ParentLibraryStatus,
   UserStatus,
 } from "@/types/admin";
 
@@ -31,6 +37,10 @@ export const notificationsApi = {
   remove: (id: string) => api.delete<{ id: string; deleted: boolean }>(`/notifications/${id}`),
 };
 
+export const clinicRequestsApi = {
+  list: (query: PageQuery) => api.get<Paginated<ClinicAccessRequest>>("/clinic-access-requests", { ...query }),
+};
+
 export const clinicsApi = {
   list: () => api.get<Clinic[]>("/clinics"),
   get: (id: string) => api.get<Clinic>(`/clinics/${id}`),
@@ -38,6 +48,19 @@ export const clinicsApi = {
   create: (input: ClinicInput) => api.post<Omit<Clinic, "members">>("/clinics", input),
   update: (id: string, input: Partial<ClinicInput>) => api.patch<Clinic>(`/clinics/${id}`, input),
   remove: (id: string) => api.delete<{ message: string }>(`/clinics/${id}`),
+};
+
+/** Item endpoints answer `{ data: item }` (no success envelope), so the client does not unwrap them. */
+type ParentLibraryItemEnvelope = { data: ParentLibraryItem };
+
+export const parentLibraryApi = {
+  list: (filters: ParentLibraryFilters) => api.get<ParentLibraryList>("/parent-library", { ...filters }),
+  get: (id: string) => api.get<ParentLibraryItemEnvelope>(`/parent-library/${id}`),
+  create: (input: ParentLibraryInput) => api.post<ParentLibraryItemEnvelope>("/parent-library", input),
+  update: (id: string, input: Partial<ParentLibraryInput>) => api.patch<ParentLibraryItemEnvelope>(`/parent-library/${id}`, input),
+  /** expectedUpdatedAt is the item's updatedAt as received; a changed item answers 409. */
+  setStatus: (id: string, status: ParentLibraryStatus, expectedUpdatedAt: string) =>
+    api.patch<ParentLibraryItemEnvelope>(`/parent-library/${id}/status`, { status, expectedUpdatedAt }),
 };
 
 export const licensesApi = {

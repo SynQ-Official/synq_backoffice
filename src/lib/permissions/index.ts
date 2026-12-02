@@ -34,6 +34,9 @@ const PERMISSIONS = {
   "crisis.manage": ["ADMIN"],
   "alerts.view": ["ADMIN"],
   "alerts.reroute": ["ADMIN"],
+  // Emergency takeover: operational supervision only (the API refuses SUPPORT and FINANCE on every route).
+  "emergency.view": ["ADMIN"],
+  "emergency.manage": ["ADMIN"],
   "diagnostics.view": ["ADMIN"],
   "analytics.view": ["ADMIN"],
 
@@ -43,6 +46,9 @@ const PERMISSIONS = {
   "notifications.manage": ["ADMIN"],
   "clinics.view": ["ADMIN"],
   "clinics.manage": ["ADMIN"],
+  "clinic-requests.view": ["ADMIN"],
+  "parent-library.view": ["ADMIN"],
+  "parent-library.manage": ["ADMIN"],
   "licenses.manage": ["ADMIN"],
 
   // Data exports

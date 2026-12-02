@@ -98,7 +98,7 @@ Browser ──► /api/auth/...  ──► SynQ API (/auth/admin/...)    ──�
 ## Project structure
 
 ```text
-vitamind_backoffice/
+synq_backoffice/
 ├── src/
 │   ├── app/            Routes, layouts and the API proxies (api/admin, api/auth)
 │   │   └── admin/      assignments, clinical-alerts, clinics, coverage, crisis-events,

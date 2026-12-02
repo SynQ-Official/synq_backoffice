@@ -64,7 +64,7 @@ export function AuthScreen() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@vitamind.com"
+                placeholder="admin@synqae.com"
                 className="w-full rounded-lg border border-[#518591]/20 bg-white px-4 py-2.5 text-sm text-[#222222] outline-none transition placeholder:text-[#518591]/40 focus:border-[#518591] focus:ring-1 focus:ring-[#518591]/30"
               />
             </div>
