@@ -28,13 +28,14 @@ const STATUS_META: Record<FamilyStatus, StatusMeta> = {
   REJECTED: { label: "Rejected", tone: "neutral" },
   SUSPENDED: { label: "Suspended", tone: "warning" },
   REVOKED: { label: "Revoked", tone: "danger" },
+  AUTONOMOUS: { label: "Without clinician", tone: "info" },
 };
 const STATUSES = Object.keys(STATUS_META) as FamilyStatus[];
 const RELATIONSHIP: Record<FamilyLinkRow["relationship"], string> = { MOTHER: "Mother", FATHER: "Father", LEGAL_GUARDIAN: "Legal guardian", OTHER_CAREGIVER: "Other caregiver" };
 const EVENT_LABEL: Record<string, string> = {
   CHILD_PROFILE_CREATED: "Child profile created", FAMILY_LINK_SUBMITTED: "Request sent", FAMILY_LINK_APPROVED: "Approved by clinician",
   FAMILY_LINK_REJECTED: "Rejected by clinician", FAMILY_LINK_ACTIVATED: "Confirmed by parent", FAMILY_LINK_SUSPENDED: "Suspended",
-  FAMILY_LINK_REINSTATED: "Reinstated", FAMILY_LINK_REVOKED: "Revoked", FAMILY_LINK_REASSIGNED: "Sent to another clinician",
+  FAMILY_LINK_REINSTATED: "Reinstated", FAMILY_LINK_REVOKED: "Revoked", FAMILY_LINK_REASSIGNED: "Sent to another clinician", FAMILY_LINK_AUTONOMOUS: "Started without a clinician",
   FAMILY_PERMISSIONS_CHANGED: "Permissions changed", FAMILY_DATA_VIEWED: "Parent viewed data", CHILD_SIGN_IN_ENABLED: "Child sign-in issued",
   RELATIONSHIP_CREATED: "Clinical relationship opened", TRACK_ASSIGNED: "Care path set", TRACK_REASSIGNED: "Care path changed",
 };
