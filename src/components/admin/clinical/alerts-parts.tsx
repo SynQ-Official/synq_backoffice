@@ -2,17 +2,18 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Route } from "lucide-react";
+import { ArrowUpRight, Route, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ClinicianPicker } from "@/components/admin/shared/clinician-picker";
 import type { Column } from "@/components/admin/shared/data-table";
-import { CopyableId, DetailDrawer, DetailRow, DetailSection, PrivacyNote } from "@/components/admin/shared/detail";
+import { CopyableId, CrisisWordsRow, DetailDrawer, DetailRow, DetailSection, PrivacyNote } from "@/components/admin/shared/detail";
 import { Field, FormDialog } from "@/components/admin/shared/form-dialog";
 import { Can } from "@/components/admin/shared/permission";
 import { RiskBadge, SlaBadge, StatusBadge } from "@/components/admin/shared/status-badge";
 import { useApiMutation } from "@/hooks/admin/use-api-mutation";
 import { alertsApi } from "@/lib/api/clinical";
+import { canDismissAlert } from "@/lib/clinical-alert-actions";
 import { ALERT_RESOLUTION_META, ALERT_STATUS_META, ALERT_TYPE_META, PSYCHOLOGIST_STATUS_META } from "@/lib/constants/status";
 import { formatDateTime, formatDeadline, humanize } from "@/lib/formatters";
 import type { ClinicalAlert } from "@/types/admin";
@@ -131,9 +132,49 @@ function RerouteDialog({ alert, open, onOpenChange }: { alert: ClinicalAlert; op
   );
 }
 
+/** Closes an alert that waits for a clinician and has no crisis attached (the backend's D-G2 dismissal), with a reason. */
+function DismissDialog({ alert, open, onOpenChange }: { alert: ClinicalAlert; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [reason, setReason] = useState("");
+  const mutation = useApiMutation((input: string) => alertsApi.dismiss(alert.id, input), {
+    invalidate: ["clinical-alerts", "crisis-events", "dashboard"],
+    successMessage: "Alert dismissed",
+  });
+  const reasonError = reason.trim().length === 0 ? "A reason is required." : null;
+  const valid = !reasonError && reason.length <= REASON_MAX;
+
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Dismiss this alert"
+      description="The alert is closed and no clinician is notified. Use it for an alert that does not need a clinician's action."
+      submitLabel="Dismiss alert"
+      isPending={mutation.isPending}
+      canSubmit={valid}
+      onSubmit={async () => {
+        const ok = await mutation.mutate(reason.trim());
+        if (ok) {
+          setReason("");
+          onOpenChange(false);
+        }
+      }}
+    >
+      <Field
+        label="Reason"
+        htmlFor="dismiss-reason"
+        hint={`Required · recorded in the audit log · ${reason.length}/${REASON_MAX}`}
+        error={reason.length > 0 ? reasonError : null}
+      >
+        <Textarea id="dismiss-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Duplicate of an alert already handled" />
+      </Field>
+    </FormDialog>
+  );
+}
+
 /** Detail for an alert. The list endpoint already returns the full record, so no extra request is needed. */
 export function AlertDrawer({ alert, onClose }: { alert: ClinicalAlert | null; onClose: () => void }) {
   const [reroute, setReroute] = useState(false);
+  const [dismiss, setDismiss] = useState(false);
   const deadline = formatDeadline(alert?.slaDeadline);
 
   return (
@@ -154,11 +195,20 @@ export function AlertDrawer({ alert, onClose }: { alert: ClinicalAlert | null; o
         }
         footer={
           alert && (
-            <Can permission="alerts.reroute">
-              <Button variant="outline" size="sm" className="w-full" onClick={() => setReroute(true)}>
-                <Route /> Reroute alert
-              </Button>
-            </Can>
+            <div className="flex flex-col gap-2">
+              <Can permission="alerts.reroute">
+                <Button variant="outline" size="sm" className="w-full" onClick={() => setReroute(true)}>
+                  <Route /> Reroute alert
+                </Button>
+              </Can>
+              {canDismissAlert(alert) && (
+                <Can permission="alerts.dismiss">
+                  <Button variant="outline" size="sm" className="w-full" onClick={() => setDismiss(true)}>
+                    <XCircle /> Dismiss alert
+                  </Button>
+                </Can>
+              )}
+            </div>
           )
         }
       >
@@ -240,7 +290,8 @@ export function AlertDrawer({ alert, onClose }: { alert: ClinicalAlert | null; o
                   "—"
                 )}
               </DetailRow>
-              <DetailRow label="Journal entry">{alert.journalEntryId ? "Attached" : "—"}</DetailRow>
+              <DetailRow label="Waiting for a clinician">{alert.signal ? "Yes" : "No"}</DetailRow>
+              <CrisisWordsRow words={alert.crisisWords} />
             </DetailSection>
 
             <PrivacyNote>
@@ -252,6 +303,7 @@ export function AlertDrawer({ alert, onClose }: { alert: ClinicalAlert | null; o
       </DetailDrawer>
 
       {alert && <RerouteDialog alert={alert} open={reroute} onOpenChange={setReroute} />}
+      {alert && <DismissDialog alert={alert} open={dismiss} onOpenChange={setDismiss} />}
     </>
   );
 }

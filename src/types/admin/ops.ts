@@ -307,3 +307,14 @@ export interface ParentLibraryList {
   data: ParentLibraryItem[];
   meta: { total: number; canApprove: boolean; tags: string[] };
 }
+
+/* ------------------------------------------------------------- Realtime */
+
+export type RealtimeKind = "patient" | "parent" | "psychologist" | "admin";
+
+/** Connected sockets (distinct accounts) now, and distinct accounts that logged in over each window. */
+export interface RealtimeStats {
+  connected: Record<RealtimeKind | "total", number>;
+  logins: Record<"last24h" | "last7d" | "last30d", Record<RealtimeKind, number>>;
+  generatedAt: string;
+}

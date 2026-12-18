@@ -51,4 +51,5 @@ export const alertsApi = {
   summary: () => api.get<AlertsSummary>("/clinical-alerts/summary"),
   reroute: (id: string, input: { psychologistId: string; reason: string }) =>
     api.patch<ClinicalAlert>(`/clinical-alerts/${id}/reroute`, input),
+  dismiss: (id: string, reason: string) => api.patch<ClinicalAlert>(`/clinical-alerts/${id}/dismiss`, { reason }),
 };

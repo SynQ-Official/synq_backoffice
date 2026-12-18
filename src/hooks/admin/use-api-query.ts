@@ -16,6 +16,8 @@ type Entry = {
   isFetching: boolean;
   version: number;
   promise?: Promise<void>;
+  /** Invalidated while a request was in flight: that response may predate the change, so fetch again when it settles. */
+  dirty?: boolean;
   fetcher?: () => Promise<unknown>;
   subscribers: Set<() => void>;
 };
@@ -62,6 +64,10 @@ function run(key: string): Promise<void> {
       entry.isFetching = false;
       entry.promise = undefined;
       notify(entry);
+      if (entry.dirty) {
+        entry.dirty = false;
+        if (entry.subscribers.size > 0) void run(key);
+      }
     });
   return entry.promise;
 }
@@ -72,7 +78,8 @@ export function invalidateQueries(...resources: string[]) {
     const match = resources.some((r) => key === `["${r}"]` || key.startsWith(`["${r}",`));
     if (!match) continue;
     entry.fetchedAt = 0;
-    if (entry.subscribers.size > 0) void run(key);
+    if (entry.promise) entry.dirty = true;
+    else if (entry.subscribers.size > 0) void run(key);
   }
 }
 

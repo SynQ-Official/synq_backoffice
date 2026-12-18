@@ -1,0 +1,39 @@
+import { NextResponse } from "next/server";
+import { API_BASE, errorMessage, readJson, unwrap, withAdminToken } from "@/lib/auth/server-session";
+
+/**
+ * Same-origin: exchanges the admin token (httpOnly cookie) for a single-use socket.io ticket (valid 30 s).
+ * The browser opens the realtime socket with the ticket, so the token never reaches client code.
+ */
+
+export const dynamic = "force-dynamic";
+
+export async function POST() {
+  let res: Response | null;
+  try {
+    res = await withAdminToken((token) =>
+      fetch(`${API_BASE}/api/v1/realtime/ticket`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      }),
+    );
+  } catch {
+    return NextResponse.json({ success: false, statusCode: 502, message: `Cannot reach the SynQ API at ${API_BASE}.` }, { status: 502 });
+  }
+  if (!res) {
+    return NextResponse.json({ success: false, statusCode: 401, message: "Your session expired. Please sign in again." }, { status: 401 });
+  }
+  const payload = await readJson(res);
+  if (!res.ok) {
+    return NextResponse.json(
+      { success: false, statusCode: res.status, message: errorMessage(payload, "The live channel is unavailable.") },
+      { status: res.status, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  const ticket = unwrap<{ ticket?: unknown } | null>(payload)?.ticket;
+  if (typeof ticket !== "string" || !ticket) {
+    return NextResponse.json({ success: false, statusCode: 502, message: "The API returned no live ticket." }, { status: 502 });
+  }
+  return NextResponse.json({ ticket }, { headers: { "Cache-Control": "no-store" } });
+}
