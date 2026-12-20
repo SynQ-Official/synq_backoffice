@@ -18,11 +18,13 @@ import { clinicsApi } from "@/lib/api/operations";
 import { CLINICIAN_ROLE_LABELS, PSYCHOLOGIST_STATUS_META } from "@/lib/constants/status";
 import { formatDate, formatNumber } from "@/lib/formatters";
 import type { Clinic, ClinicInput, ClinicianRole } from "@/types/admin";
+import { checkPhone } from "@/lib/phone";
+import { errorFor, fieldMessage } from "@/lib/field-errors";
 
 const NAME_MAX = 80;
 const COUNTRY_MAX = 56;
 const TIMEZONE_MAX = 64;
-const PHONE_MAX = 24;
+const PHONE_MAX = 32;
 
 interface Draft {
   name: string;
@@ -49,7 +51,6 @@ function ClinicFormDialog({
       ? { name: clinic.name, country: clinic.country, timezone: clinic.timezone, emergencyNumber: clinic.emergencyNumber ?? "" }
       : EMPTY,
   );
-  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
 
   const mutation = useApiMutation(
     (input: ClinicInput) => (clinic ? clinicsApi.update(clinic.id, input) : clinicsApi.create(input)),
@@ -60,12 +61,25 @@ function ClinicFormDialog({
     },
   );
 
+  // Editing a field clears the last refusal: the API's reason was about the value that was sent.
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
+    mutation.reset();
+    setDraft((d) => ({ ...d, [key]: value }));
+  };
+
+  // What the API refused, by field (shown until the field is edited), under what is checked here.
+  const refused = (field: string) => {
+    const e = errorFor(mutation.error?.fieldErrors ?? [], field);
+    return e ? fieldMessage(e.code) : null;
+  };
   const nameError =
-    draft.name.trim().length === 0 ? "Name is required." : draft.name.trim().length > NAME_MAX ? `Maximum ${NAME_MAX} characters.` : null;
+    draft.name.trim().length === 0 ? "Name is required." : draft.name.trim().length > NAME_MAX ? `Maximum ${NAME_MAX} characters.` : refused("name");
   const countryError =
-    draft.country.trim().length === 0 ? "Country is required." : draft.country.trim().length > COUNTRY_MAX ? `Maximum ${COUNTRY_MAX} characters.` : null;
-  const timezoneError = draft.timezone.trim().length > TIMEZONE_MAX ? `Maximum ${TIMEZONE_MAX} characters.` : null;
-  const phoneError = draft.emergencyNumber.length > PHONE_MAX ? `Maximum ${PHONE_MAX} characters.` : null;
+    draft.country.trim().length === 0 ? "Country is required." : draft.country.trim().length > COUNTRY_MAX ? `Maximum ${COUNTRY_MAX} characters.` : refused("country");
+  const timezoneError = draft.timezone.trim().length > TIMEZONE_MAX ? `Maximum ${TIMEZONE_MAX} characters.` : refused("timezone");
+  // An emergency number is a real number (international form) or a short code such as 999; the API stores it normalised.
+  const phone = draft.emergencyNumber.trim() ? checkPhone(draft.emergencyNumber, "emergency") : null;
+  const phoneError = phone && !phone.ok ? fieldMessage(phone.code) : refused("emergencyNumber");
   const valid = !nameError && !countryError && !timezoneError && !phoneError;
 
   const submit = () => {
@@ -74,13 +88,13 @@ function ClinicFormDialog({
       name: draft.name.trim(),
       country: draft.country.trim(),
       timezone: draft.timezone.trim() || undefined,
-      emergencyNumber: draft.emergencyNumber.trim() || undefined,
+      emergencyNumber: phone?.ok ? phone.phone : undefined,
     };
     void mutation.mutate(input);
   };
 
   return (
-    <FormDialog
+    <FormDialog error={mutation.error}
       open={open}
       onOpenChange={onOpenChange}
       title={editing ? `Edit ${clinic.name}` : "New clinic"}
@@ -101,8 +115,8 @@ function ClinicFormDialog({
           <Input id="clinic-timezone" value={draft.timezone} maxLength={TIMEZONE_MAX} onChange={(e) => set("timezone", e.target.value)} />
         </Field>
       </div>
-      <Field label="Emergency number" htmlFor="clinic-emergency" error={phoneError} hint="Optional. Shown to clinicians during a crisis.">
-        <Input id="clinic-emergency" value={draft.emergencyNumber} maxLength={PHONE_MAX} onChange={(e) => set("emergencyNumber", e.target.value)} placeholder="e.g. 800 423" />
+      <Field label="Emergency number" htmlFor="clinic-emergency" error={phoneError} hint="Optional. International format (+971…) or a short code (999).">
+        <Input id="clinic-emergency" value={draft.emergencyNumber} maxLength={PHONE_MAX} onChange={(e) => set("emergencyNumber", e.target.value)} placeholder="e.g. +971 50 123 4567, or a short code like 999" />
       </Field>
     </FormDialog>
   );

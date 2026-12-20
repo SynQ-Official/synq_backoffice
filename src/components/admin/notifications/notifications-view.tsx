@@ -68,7 +68,7 @@ function BroadcastDialog({ onClose }: { onClose: () => void }) {
   });
   const hint = BROADCAST_AUDIENCES.find((a) => a.value === audienceValue)?.hint;
   return (
-    <FormDialog
+    <FormDialog error={mutation.error}
       open
       onOpenChange={(o) => !o && onClose()}
       title="Send an announcement"

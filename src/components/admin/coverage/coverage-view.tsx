@@ -60,7 +60,7 @@ function BookDialog({ absentId, onClose }: { absentId?: string; onClose: () => v
   const valid = !!covering && (kind === "ON_CALL" || (!!absent && absent !== covering)) && !!from && !!to && new Date(to) > new Date(from);
 
   return (
-    <FormDialog open onOpenChange={(o) => !o && onClose()} title="Book cover" description="Alerts for the covered clinician's patients are routed to the covering clinician during the shift, and they can open those patients (consent still applies)." submitLabel="Book" isPending={m.isPending} canSubmit={valid} onSubmit={() => void m.mutate(undefined)}>
+    <FormDialog error={m.error} open onOpenChange={(o) => !o && onClose()} title="Book cover" description="Alerts for the covered clinician's patients are routed to the covering clinician during the shift, and they can open those patients (consent still applies)." submitLabel="Book" isPending={m.isPending} canSubmit={valid} onSubmit={() => void m.mutate(undefined)}>
       <Field label="Type" htmlFor="cv-type">
         <Select value={kind} onValueChange={(v) => setKind(v as CoverageType)}>
           <SelectTrigger id="cv-type"><SelectValue /></SelectTrigger>

@@ -70,7 +70,7 @@ function OpenCaseDialog({ onClose }: { onClose: () => void }) {
   const ctx = context.data?.data;
 
   return (
-    <FormDialog
+    <FormDialog error={open.error}
       open
       onOpenChange={(o) => !o && onClose()}
       title="Open an emergency case"
@@ -137,7 +137,7 @@ function TransferDialog({ emergency, onClose }: { emergency: EmergencyCase; onCl
   const [reason, setReason] = useState("");
   const transfer = useApiMutation(() => emergencyApi.transfer(emergency.id, to, reason.trim()), { invalidate: INVALIDATE, successMessage: "Patient transferred", onSuccess: onClose });
   return (
-    <FormDialog
+    <FormDialog error={transfer.error}
       open
       onOpenChange={(o) => !o && onClose()}
       title={`Transfer ${patientLabel(emergency.user)}`}
@@ -166,7 +166,7 @@ function ReasonDialog({ action, onClose }: { action: ReasonAction; onClose: () =
     onSuccess: onClose,
   });
   return (
-    <FormDialog
+    <FormDialog error={run.error}
       open
       onOpenChange={(o) => !o && onClose()}
       title={kind === "sos" ? `Raise an SOS for ${patientLabel(emergency.user)}` : `Close the case of ${patientLabel(emergency.user)}`}

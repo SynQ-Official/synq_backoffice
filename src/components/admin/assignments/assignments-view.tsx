@@ -54,7 +54,7 @@ function AssignDialog({ open, onOpenChange, patientId }: { open: boolean; onOpen
   );
 
   return (
-    <FormDialog
+    <FormDialog error={mutation.error}
       open={open}
       onOpenChange={onOpenChange}
       title="Assign a patient"

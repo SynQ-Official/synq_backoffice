@@ -18,6 +18,7 @@ import { crisisApi } from "@/lib/api/clinical";
 import { CRISIS_STATUS_META, TRIGGER_META } from "@/lib/constants/status";
 import { formatDateTime, formatDeadline, formatNumber, humanize, patientRef } from "@/lib/formatters";
 import type { CrisisEvent, CrisisStatus } from "@/types/admin";
+import type { ApiError } from "@/lib/api/client";
 
 const NOTE_MAX = 500;
 const REASON_MAX = 300;
@@ -78,6 +79,7 @@ function ReasonDialog({
   maxLength,
   submitLabel,
   isPending,
+  error,
   onSubmit,
 }: {
   open: boolean;
@@ -89,6 +91,7 @@ function ReasonDialog({
   maxLength: number;
   submitLabel: string;
   isPending: boolean;
+  error?: ApiError | null;
   onSubmit: (value: string) => Promise<boolean | void> | boolean | void;
 }) {
   const [value, setValue] = useState("");
@@ -97,6 +100,7 @@ function ReasonDialog({
 
   return (
     <FormDialog
+      error={error}
       open={open}
       onOpenChange={(next) => {
         if (!next) setValue("");
@@ -322,6 +326,7 @@ export function CrisisDrawer({ crisisId, onClose }: { crisisId: string | null; o
         maxLength={NOTE_MAX}
         submitLabel="Resolve crisis"
         isPending={resolve.isPending}
+        error={resolve.error}
         onSubmit={async (note) => !!(await resolve.mutate(note))}
       />
       <ReasonDialog
@@ -334,6 +339,7 @@ export function CrisisDrawer({ crisisId, onClose }: { crisisId: string | null; o
         maxLength={REASON_MAX}
         submitLabel="Escalate"
         isPending={escalate.isPending}
+        error={escalate.error}
         onSubmit={async (reason) => !!(await escalate.mutate(reason))}
       />
       <ConfirmDialog

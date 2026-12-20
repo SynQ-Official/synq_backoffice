@@ -128,7 +128,7 @@ function ReassignDialog({ row, onClose }: { row: FamilyLinkRow; onClose: () => v
   const [reason, setReason] = useState("");
   const m = useApiMutation(() => familyApi.reassign(row.id, row.version, email.trim(), reason.trim()), { invalidate: ["family-links"], successMessage: "Request sent to the other clinician", onSuccess: onClose });
   return (
-    <FormDialog open onOpenChange={(o) => !o && onClose()} title="Send to another clinician" description="Only while no clinician has decided. The new clinician reviews it from scratch." submitLabel="Send" isPending={m.isPending} canSubmit={email.includes("@") && reason.trim().length >= 3} onSubmit={() => void m.mutate(undefined)}>
+    <FormDialog error={m.error} open onOpenChange={(o) => !o && onClose()} title="Send to another clinician" description="Only while no clinician has decided. The new clinician reviews it from scratch." submitLabel="Send" isPending={m.isPending} canSubmit={email.includes("@") && reason.trim().length >= 3} onSubmit={() => void m.mutate(undefined)}>
       <Field label="Clinician email on SynQ" htmlFor="fam-email"><Input id="fam-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
       <Field label="Reason" htmlFor="fam-reason"><Input id="fam-reason" value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} /></Field>
     </FormDialog>

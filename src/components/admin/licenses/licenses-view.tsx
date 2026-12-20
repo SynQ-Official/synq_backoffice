@@ -92,7 +92,7 @@ function VerifyDialog({
   };
 
   return (
-    <FormDialog
+    <FormDialog error={mutation.error}
       open={open}
       onOpenChange={onOpenChange}
       title="Verify a professional licence"

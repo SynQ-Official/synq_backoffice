@@ -152,7 +152,7 @@ export function ParentLibraryItemDialog({
   };
 
   return (
-    <FormDialog
+    <FormDialog error={mutation.error}
       open={open}
       onOpenChange={onOpenChange}
       title={editing ? `Edit ${item.titleEn}` : "New library item"}

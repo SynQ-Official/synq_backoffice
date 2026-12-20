@@ -90,7 +90,7 @@ function RerouteDialog({ alert, open, onOpenChange }: { alert: ClinicalAlert; op
   const valid = psychologistId.length > 0 && !reasonError && reason.length <= REASON_MAX;
 
   return (
-    <FormDialog
+    <FormDialog error={mutation.error}
       open={open}
       onOpenChange={onOpenChange}
       title="Reroute this alert"
@@ -143,7 +143,7 @@ function DismissDialog({ alert, open, onOpenChange }: { alert: ClinicalAlert; op
   const valid = !reasonError && reason.length <= REASON_MAX;
 
   return (
-    <FormDialog
+    <FormDialog error={mutation.error}
       open={open}
       onOpenChange={onOpenChange}
       title="Dismiss this alert"
