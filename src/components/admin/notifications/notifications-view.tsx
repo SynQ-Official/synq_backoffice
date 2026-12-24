@@ -23,11 +23,13 @@ import { PageHeader } from "@/components/admin/shared/page-header";
 import { Can } from "@/components/admin/shared/permission";
 import { StatCard, StatGrid } from "@/components/admin/shared/stat-card";
 import { StatusBadge } from "@/components/admin/shared/status-badge";
+import { useAdminSession } from "@/components/admin/providers/admin-session-provider";
 import { NotificationLink } from "@/components/admin/notifications/notification-link";
 import { useApiMutation } from "@/hooks/admin/use-api-mutation";
 import { useApiQuery } from "@/hooks/admin/use-api-query";
 import { useListState } from "@/hooks/admin/use-list-state";
 import { notificationsApi, type NotificationFilters } from "@/lib/api/operations";
+import { isMyNotification } from "@/lib/notification-actions";
 import { NOTIFICATION_PRIORITY_META } from "@/lib/constants/status";
 import { formatDateTime, formatNumber, formatPercent, formatRelative, humanize } from "@/lib/formatters";
 import { NOTIFICATION_TYPES, type AdminNotification, type BroadcastAudience, type NotificationAudience, type NotificationType } from "@/types/admin";
@@ -110,6 +112,7 @@ export function NotificationsView() {
   const [deleting, setDeleting] = useState<AdminNotification | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [broadcasting, setBroadcasting] = useState(false);
+  const { admin } = useAdminSession();
 
   const q = useApiQuery(["notifications", "list", list.params], () => notificationsApi.list(list.params));
   const total = useApiQuery(["notifications", "count"], () => notificationsApi.list({ limit: 1 }));
@@ -124,10 +127,11 @@ export function NotificationsView() {
     invalidate: ["notifications"],
     successMessage: "Marked as read",
     onSuccess: () => setBusyId(null),
+    onError: () => setBusyId(null),
   });
   const remove = useApiMutation((id: string) => notificationsApi.remove(id), {
     invalidate: ["notifications"],
-    successMessage: "Notification record deleted",
+    successMessage: "Notification deleted",
   });
 
   const totalCount = total.data?.total ?? 0;
@@ -152,7 +156,7 @@ export function NotificationsView() {
     {
       id: "reference",
       header: "Opens",
-      cell: (n) => <NotificationLink notification={n} onNavigate={() => !n.isRead && n.audience === "ADMIN" && void markRead.mutate(n.id)} />,
+      cell: (n) => <NotificationLink notification={n} onNavigate={() => !n.isRead && isMyNotification(n, admin.id) && void markRead.mutate(n.id)} />,
     },
     { id: "audience", header: "Audience", hideBelow: "md", cell: (n) => <span className="text-muted-foreground">{audience(n)}</span> },
     {
@@ -193,7 +197,7 @@ export function NotificationsView() {
       header: <span className="sr-only">Actions</span>,
       align: "right",
       className: "w-px",
-      cell: (n) => (
+      cell: (n) => isMyNotification(n, admin.id) && (
         <Can permission="notifications.manage">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -219,7 +223,7 @@ export function NotificationsView() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem destructive onSelect={() => setDeleting(n)}>
-                <Trash2 /> Delete record
+                <Trash2 /> Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -232,7 +236,7 @@ export function NotificationsView() {
     <div className="space-y-6">
       <PageHeader
         title="Notifications"
-        description="Every message the platform sent to patients, clinicians and the admin team. Deleting a record clears the log but cannot recall a message already delivered."
+        description="Every message the platform sent to patients, clinicians and the admin team. You can only mark or delete the ones in your own inbox."
         actions={
           <Can permission="notifications.manage">
             <Button size="sm" variant="outline" loading={markAll.isPending} onClick={() => void markAll.mutate(undefined)} disabled={!summary.data?.mineUnread}>
@@ -333,9 +337,9 @@ export function NotificationsView() {
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title="Delete this notification record?"
-        description="The log entry is removed from the admin console. A message already delivered to its recipient cannot be recalled."
-        confirmLabel="Delete record"
+        title="Delete this notification from your inbox?"
+        description="It disappears from your inbox and from this list. Notifications sent to clinicians, patients and other administrators cannot be deleted."
+        confirmLabel="Delete"
         destructive
         isPending={remove.isPending}
         onConfirm={async () => {

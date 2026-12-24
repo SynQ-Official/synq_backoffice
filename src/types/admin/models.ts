@@ -367,6 +367,7 @@ export interface AdminNotification {
   channels: string[];
   createdAt: string;
   user: { id: string; patientNumber: number } | null;
+  admin: { id: string; email: string } | null;
 }
 
 /* ------------------------------------------------------ Clinics/licenses */
