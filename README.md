@@ -75,6 +75,8 @@ Create a `.env.local` file when the API is not on the default address.
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | `http://localhost:5000` | Base URL of the SynQ API, without a trailing slash |
 | `API_URL` | `NEXT_PUBLIC_API_URL` | Server-side only: lets the Next.js server reach the API over an internal URL |
+| `BACKOFFICE_PROXY_SECRET` | unset | Server-side only, never `NEXT_PUBLIC_`. Same value as in the API: it proves to the API that the client IP headers come from this back office. Unset = no client IP is sent |
+| `TRUSTED_PROXY_HOPS` | unset | Number of reverse proxies in front of the back office that append to `X-Forwarded-For` (1 for one proxy). `0` or unset = the client IP is not sent. The back office must be reachable only through that proxy: a client that reaches it directly could write the header itself. A secret with missing or invalid hops is reported at server start |
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:5000
@@ -123,6 +125,7 @@ synq_backoffice/
 | `npm run build` | Create a production build |
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint |
+| `npm test` | Run the unit tests (`node --test`) |
 
 Run `npm run lint` and `npm run build` before opening a pull request.
 

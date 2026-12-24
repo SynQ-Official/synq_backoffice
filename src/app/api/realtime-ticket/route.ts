@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { API_BASE, errorMessage, readJson, unwrap, withAdminToken } from "@/lib/auth/server-session";
+import { API_BASE, clientIpHeaders, errorMessage, readJson, unwrap, withAdminToken } from "@/lib/auth/server-session";
 
 /**
  * Same-origin: exchanges the admin token (httpOnly cookie) for a single-use socket.io ticket (valid 30 s).
@@ -9,12 +9,13 @@ import { API_BASE, errorMessage, readJson, unwrap, withAdminToken } from "@/lib/
 export const dynamic = "force-dynamic";
 
 export async function POST() {
+  const clientHeaders = await clientIpHeaders();
   let res: Response | null;
   try {
     res = await withAdminToken((token) =>
       fetch(`${API_BASE}/api/v1/realtime/ticket`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}`, ...clientHeaders },
         cache: "no-store",
       }),
     );

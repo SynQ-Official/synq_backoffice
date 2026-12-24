@@ -2,7 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import {
   API_BASE,
+  SessionUnavailableError,
   clearSession,
+  clientIpHeaders,
   errorMessage,
   getPendingChallenge,
   persistSession,
@@ -41,10 +43,16 @@ function unreachable() {
   return json({ message: `Cannot reach the SynQ API at ${API_BASE}.` }, 502);
 }
 
+/** A session that could not be renewed in time: 503 with a code, and the cookies stay (the admin can retry). */
+function renewalFailure(error: unknown) {
+  if (error instanceof SessionUnavailableError) return json({ message: error.message, code: "SESSION_UNAVAILABLE" }, 503);
+  return unreachable();
+}
+
 async function backend(path: string, init: RequestInit = {}) {
   return fetch(`${API_BASE}${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json", ...(init.headers as Record<string, string>) },
+    headers: { "Content-Type": "application/json", ...(await clientIpHeaders()), ...(init.headers as Record<string, string>) },
     cache: "no-store",
   });
 }
@@ -236,8 +244,8 @@ async function handle(action: string, req: NextRequest) {
       default:
         return json({ message: "Not found" }, 404);
     }
-  } catch {
-    return unreachable();
+  } catch (error) {
+    return renewalFailure(error);
   }
 }
 
@@ -251,7 +259,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
   if (action !== "me") return json({ message: "Method not allowed" }, 405);
   try {
     return await me();
-  } catch {
-    return unreachable();
+  } catch (error) {
+    return renewalFailure(error);
   }
 }

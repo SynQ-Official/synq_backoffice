@@ -42,5 +42,9 @@ export const fieldMessage = (code: string | undefined): string => (code && MESSA
 export const errorFor = (errors: readonly FieldError[], field: string): FieldError | undefined =>
   errors.find((e) => e.field === field || e.field.startsWith(`${field}.`));
 
-/** No answer in time, no connection, or a gateway error: the change may have been saved, so it is not safe to assume it was not. */
-export const outcomeUnknown = (status: number): boolean => status === 0 || status === 502 || status === 503 || status === 504;
+/**
+ * No answer in time, no connection, or a gateway error: the change may have been saved, so it is not safe to assume it was not.
+ * SESSION_UNAVAILABLE is the exception: the back office never sent the request, so nothing was saved.
+ */
+export const outcomeUnknown = (status: number, code?: string): boolean =>
+  code !== "SESSION_UNAVAILABLE" && (status === 0 || status === 502 || status === 503 || status === 504);

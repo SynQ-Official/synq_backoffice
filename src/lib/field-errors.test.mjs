@@ -33,4 +33,8 @@ describe("outcomeUnknown", () => {
     for (const status of [0, 502, 503, 504]) assert.equal(outcomeUnknown(status), true);
     for (const status of [400, 401, 403, 409, 429, 500]) assert.equal(outcomeUnknown(status), false);
   });
+  it("is false when the back office answers SESSION_UNAVAILABLE: the request was never sent", () => {
+    assert.equal(outcomeUnknown(503, "SESSION_UNAVAILABLE"), false);
+    assert.equal(outcomeUnknown(503), true);
+  });
 });

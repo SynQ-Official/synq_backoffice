@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { API_BASE, withAdminToken } from "@/lib/auth/server-session";
+import { API_BASE, SessionUnavailableError, clientIpHeaders, withAdminToken } from "@/lib/auth/server-session";
 
 /**
  * Same-origin proxy: /api/admin/<path> → {API}/api/v1/admin/<path>.
@@ -24,8 +24,9 @@ async function proxy(req: NextRequest, { params }: Params) {
   const hasBody = !["GET", "HEAD"].includes(req.method);
   const body = hasBody ? await req.text() : undefined;
 
-  const forwardedFor = req.headers.get("x-forwarded-for");
   const userAgent = req.headers.get("user-agent");
+  // The client IP comes only from the back office's own proxy headers, never from the request (see client-ip.ts).
+  const clientHeaders = await clientIpHeaders();
 
   let res: Response | null;
   try {
@@ -35,14 +36,20 @@ async function proxy(req: NextRequest, { params }: Params) {
         headers: {
           Authorization: `Bearer ${token}`,
           ...(hasBody ? { "Content-Type": req.headers.get("content-type") || "application/json" } : {}),
-          ...(forwardedFor ? { "X-Forwarded-For": forwardedFor } : {}),
+          ...clientHeaders,
           ...(userAgent ? { "User-Agent": userAgent } : {}),
         },
         body: body || undefined,
         cache: "no-store",
       }),
     );
-  } catch {
+  } catch (error) {
+    if (error instanceof SessionUnavailableError) {
+      return NextResponse.json(
+        { success: false, statusCode: 503, message: error.message, code: "SESSION_UNAVAILABLE" },
+        { status: 503 },
+      );
+    }
     return NextResponse.json(
       { success: false, statusCode: 502, message: `Cannot reach the SynQ API at ${API_BASE}.` },
       { status: 502 },

@@ -28,7 +28,7 @@ export class ApiError extends Error {
 
   /** No answer came (offline, timeout, gateway): the change may or may not have been saved. */
   get outcomeUnknown() {
-    return outcomeUnknown(this.status);
+    return outcomeUnknown(this.status, this.code);
   }
 
   get isUnauthorized() {

@@ -1,4 +1,4 @@
-import { API_BASE, errorMessage, readJson } from "@/lib/auth/server-session";
+import { API_BASE, clientIpHeaders, errorMessage, readJson } from "@/lib/auth/server-session";
 
 /**
  * Password reset calls to the backend. Public on purpose (the admin is signed out): no session, no refresh,
@@ -28,7 +28,7 @@ export async function callPasswordReset(
   try {
     res = await fetch(`${API_BASE}/api/v1/auth/${path}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(await clientIpHeaders()) },
       body: JSON.stringify({ ...body, audience: AUDIENCE }),
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
