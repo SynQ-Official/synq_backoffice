@@ -204,17 +204,23 @@ export interface CrisisEvent {
   clinicalAlert: { id: string; status: AlertStatus; routedToId: string | null; slaDeadline?: string | null } | null;
 }
 
+/** Where an open crisis's alert went. `reason` is absent while a clinician holds it. */
+export interface CrisisRouting {
+  clinicalAlertId: string | null;
+  routedToId: string | null;
+  unrouted: boolean;
+  reason?: "ANONYMOUS_SESSION" | "NO_CLINICIAN" | "NO_SAFETY_CONSENT" | "NOBODY_AVAILABLE" | null;
+}
+
 export interface CrisisEventDetail extends CrisisEvent {
   session: UserSession | null;
+  /** Null once the crisis is closed. */
+  routing: CrisisRouting | null;
 }
 
 export interface EscalationResult extends CrisisEventDetail {
-  routing: {
-    clinicalAlertId: string | null;
-    routedToId: string | null;
-    unrouted: boolean;
-    reason?: "ANONYMOUS_SESSION";
-  };
+  /** Null only when the crisis closed at the same instant as the escalation. */
+  routing: CrisisRouting | null;
 }
 
 /* -------------------------------------------------------- Clinical alerts */
@@ -396,7 +402,8 @@ export interface ClinicInput {
   name: string;
   country: string;
   timezone?: string;
-  emergencyNumber?: string;
+  /** null clears the stored number (update only). */
+  emergencyNumber?: string | null;
 }
 
 export interface LicenseVerifyInput {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -46,6 +47,8 @@ export function StatCard({
   icon: Icon,
   emphasis = "default",
   loading,
+  error,
+  onRetry,
   footer,
   live,
   href,
@@ -59,6 +62,9 @@ export function StatCard({
   icon?: LucideIcon;
   emphasis?: Emphasis;
   loading?: boolean;
+  /** The query failed: no number, no colour, and a Retry instead of the click (H6). */
+  error?: unknown;
+  onRetry?: () => void;
   footer?: ReactNode;
   /** Show a pulsing indicator (e.g. untreated critical items). */
   live?: boolean;
@@ -68,25 +74,38 @@ export function StatCard({
   active?: boolean;
   className?: string;
 }) {
-  const interactive = !!href || !!onClick;
+  const failed = !!error;
+  // An unknown number is neither a warning nor a success.
+  const tone: Emphasis = failed ? "default" : emphasis;
+  // A failed card is not a link: its Retry button must not be nested in one.
+  const interactive = !failed && (!!href || !!onClick);
   const body = (
     <>
       <span
-        className={cn("pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r to-transparent", accentStyles[emphasis])}
+        className={cn("pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r to-transparent", accentStyles[tone])}
         aria-hidden
       />
       <div className="flex items-start justify-between gap-3">
         <p className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
-          {live && !loading && <LiveDot tone={emphasis === "warning" ? "warning" : "danger"} />}
+          {live && !loading && !failed && <LiveDot tone={emphasis === "warning" ? "warning" : "danger"} />}
           {label}
         </p>
         {Icon && (
-          <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg ring-1 ring-inset", emphasisStyles[emphasis])}>
+          <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg ring-1 ring-inset", emphasisStyles[tone])}>
             <Icon className="size-4" aria-hidden />
           </span>
         )}
       </div>
-      {loading ? (
+      {failed ? (
+        <div className="space-y-2">
+          <p className="text-[15px] font-medium text-muted-foreground">Unavailable</p>
+          {onRetry && (
+            <Button type="button" variant="outline" size="sm" aria-label={`Retry ${label}`} onClick={() => onRetry()}>
+              Retry
+            </Button>
+          )}
+        </div>
+      ) : loading ? (
         <div className="space-y-2">
           <Skeleton className="h-8 w-24" />
           <Skeleton className="h-3.5 w-32" />
@@ -97,7 +116,7 @@ export function StatCard({
           {hint && <p className="pt-1 text-xs text-muted-foreground">{hint}</p>}
         </div>
       )}
-      {footer && !loading && <div className="border-t pt-2.5 text-xs text-muted-foreground">{footer}</div>}
+      {footer && !loading && !failed && <div className="border-t pt-2.5 text-xs text-muted-foreground">{footer}</div>}
       {interactive && (
         <ArrowUpRight
           className="absolute bottom-3.5 right-3.5 size-3.5 text-subtle-foreground opacity-0 transition-opacity group-hover/stat:opacity-100 group-focus-visible/stat:opacity-100"
@@ -114,14 +133,14 @@ export function StatCard({
     className,
   );
 
-  if (href) {
+  if (href && !failed) {
     return (
       <Card className={classes} asChild>
         <Link href={href}>{body}</Link>
       </Card>
     );
   }
-  if (onClick) {
+  if (onClick && !failed) {
     return (
       <Card className={classes} asChild>
         <button type="button" onClick={onClick} aria-pressed={active}>

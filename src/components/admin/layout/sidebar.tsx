@@ -7,6 +7,7 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAdminSession } from "@/components/admin/providers/admin-session-provider";
 import { useQueueBadges } from "@/hooks/admin/use-queue-counts";
+import type { CounterOutcome } from "@/lib/counters";
 import { NAVIGATION, type NavGroup } from "@/lib/constants/navigation";
 import { cn } from "@/lib/utils";
 
@@ -36,30 +37,56 @@ export function useVisibleNavigation(): NavGroup[] {
   })).filter((group) => group.items.length > 0);
 }
 
-type NavBadge = { count: number; tone: "danger" | "warning" };
+/** `failed`: the count could not be loaded, shown as "!" rather than as nothing (H6). */
+type NavBadge = { count: number; tone: "danger" | "warning"; failed?: boolean };
+
+/** A failed count is shown; a loaded zero, or a count still loading, shows nothing. */
+function badgeFor(counter: CounterOutcome, tone: NavBadge["tone"]): NavBadge | undefined {
+  if (counter.state === "error") return { count: 0, tone, failed: true };
+  if (counter.state === "ok" && (counter.value ?? 0) > 0) return { count: counter.value ?? 0, tone };
+  return undefined;
+}
 
 /** Work waiting in the clinical queues, shown next to their nav entries. */
 function useNavBadges(): Record<string, NavBadge | undefined> {
-  const { pendingCrises: pending, openAlerts: open } = useQueueBadges();
+  const { pendingCrises, openAlerts } = useQueueBadges();
   return {
-    "/admin/crisis-events": pending > 0 ? { count: pending, tone: "danger" } : undefined,
-    "/admin/clinical-alerts": open > 0 ? { count: open, tone: "warning" } : undefined,
+    "/admin/crisis-events": badgeFor(pendingCrises, "danger"),
+    "/admin/clinical-alerts": badgeFor(openAlerts, "warning"),
   };
 }
 
 function CountPill({ badge, collapsed }: { badge: NavBadge; collapsed?: boolean }) {
-  const label = badge.count > 99 ? "99+" : String(badge.count);
   if (collapsed) {
+    // A failed count shows "!" where the dot would be; a real count keeps the dot.
+    if (badge.failed)
+      return (
+        <span
+          className="absolute right-0.5 top-0 grid size-3.5 place-items-center rounded-full bg-warning-soft text-[9px] font-bold leading-none text-warning ring-1 ring-inset ring-warning-border"
+          aria-hidden
+        >
+          !
+        </span>
+      );
     return (
       <span
-        className={cn(
-          "absolute right-1.5 top-1 size-2 rounded-full ring-2 ring-sidebar",
-          badge.tone === "danger" ? "bg-destructive" : "bg-warning",
-        )}
+        className={cn("absolute right-1.5 top-1 size-2 rounded-full ring-2 ring-sidebar", badge.tone === "danger" ? "bg-destructive" : "bg-warning")}
         aria-hidden
       />
     );
   }
+  if (badge.failed) {
+    return (
+      <span
+        role="img"
+        aria-label="Count unavailable"
+        className="ml-auto min-w-5 rounded-full bg-warning-soft px-1.5 py-px text-center text-[10.5px] font-semibold text-warning ring-1 ring-inset ring-warning-border"
+      >
+        !
+      </span>
+    );
+  }
+  const label = badge.count > 99 ? "99+" : String(badge.count);
   return (
     <span
       className={cn(
@@ -71,6 +98,9 @@ function CountPill({ badge, collapsed }: { badge: NavBadge; collapsed?: boolean 
     </span>
   );
 }
+
+/** What a screen reader and the collapsed tooltip say about a badge. */
+const badgeText = (badge: NavBadge) => (badge.failed ? "Count unavailable" : `${badge.count} waiting`);
 
 export function NavList({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -94,7 +124,7 @@ export function NavList({ collapsed, onNavigate }: { collapsed?: boolean; onNavi
                 href={item.href}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
-                aria-label={badge ? `${item.label}, ${badge.count} waiting` : undefined}
+                aria-label={badge ? `${item.label}, ${badgeText(badge)}` : undefined}
                 className={cn(
                   "group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium transition-colors duration-150",
                   active
@@ -117,7 +147,7 @@ export function NavList({ collapsed, onNavigate }: { collapsed?: boolean; onNavi
                 <TooltipTrigger asChild>{link}</TooltipTrigger>
                 <TooltipContent side="right">
                   {item.label}
-                  {badge ? ` · ${badge.count}` : ""}
+                  {badge ? ` · ${badge.failed ? "Count unavailable" : badge.count}` : ""}
                 </TooltipContent>
               </Tooltip>
             ) : (

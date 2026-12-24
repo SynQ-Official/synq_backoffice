@@ -69,7 +69,7 @@ function OverviewSection({ range }: { range: DateRangeValue }) {
           label="Total users"
           icon={Users}
           href="/admin/users"
-          loading={stats.isLoading}
+          loading={stats.isLoading} error={stats.error} onRetry={stats.refetch}
           value={formatCompact(s?.totalUsers)}
           hint={s ? `${formatNumber(s.activeUsers)} accounts with active status` : undefined}
         />
@@ -77,7 +77,7 @@ function OverviewSection({ range }: { range: DateRangeValue }) {
           label="Active users · 7 days"
           icon={Activity}
           href="/admin/users?last_active_days=7"
-          loading={activity.isLoading}
+          loading={activity.isLoading} error={activity.error} onRetry={activity.refetch}
           value={formatCompact(a?.activeUsers7d)}
           hint={a ? `${formatPercent(a.retentionRate)} of all users` : undefined}
         />
@@ -86,7 +86,7 @@ function OverviewSection({ range }: { range: DateRangeValue }) {
           icon={Stethoscope}
           href="/admin/diagnostics"
           emphasis="success"
-          loading={diag.isLoading}
+          loading={diag.isLoading} error={diag.error} onRetry={diag.refetch}
           value={formatRatio(diag.data?.completionRate)}
           hint={diag.data ? `${formatNumber(diag.data.total)} Mira sessions in period` : undefined}
         />
@@ -96,7 +96,7 @@ function OverviewSection({ range }: { range: DateRangeValue }) {
           emphasis={criticalPending > 0 ? "danger" : "success"}
           live={criticalPending > 0}
           href="/admin/crisis-events?severity=CRITICAL"
-          loading={stats.isLoading}
+          loading={stats.isLoading} error={stats.error} onRetry={stats.refetch}
           value={formatNumber(s?.criticalCrisesPending)}
           hint={s ? `${formatNumber(s.todayCrises)} crises detected today` : undefined}
         />

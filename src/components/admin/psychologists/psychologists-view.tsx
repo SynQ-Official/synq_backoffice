@@ -311,10 +311,10 @@ export function PsychologistsView({ focus }: { focus?: string }) {
     <div className="space-y-6">
       <PageHeader title="Psychologists" description="Every clinician on the platform: who they are, how loaded they are, whether they answer. Open one to manage status, clinic and role." />
       <StatGrid>
-        <StatCard label="Clinicians" icon={UserCog} loading={all.isLoading} value={formatNumber(all.data?.total ?? 0)} hint="All accounts" />
-        <StatCard label="Active" icon={Users} loading={all.isLoading} value={formatNumber(rows.filter((r) => r.status === "ACTIVE").length)} hint="Can receive patients" emphasis="success" />
-        <StatCard label="Awaiting verification" icon={ShieldCheck} loading={all.isLoading} value={formatNumber(pending)} hint="Licence not yet verified" emphasis={pending ? "warning" : "default"} href="/admin/licenses" />
-        <StatCard label="Requests unanswered" icon={Clock} loading={all.isLoading} value={formatNumber(waiting)} hint="Patients proposed, no reply yet" emphasis={waiting ? "warning" : "default"} />
+        <StatCard label="Clinicians" icon={UserCog} loading={all.isLoading} error={all.error} onRetry={all.refetch} value={formatNumber(all.data?.total ?? 0)} hint="All accounts" />
+        <StatCard label="Active" icon={Users} loading={all.isLoading} error={all.error} onRetry={all.refetch} value={formatNumber(rows.filter((r) => r.status === "ACTIVE").length)} hint="Can receive patients" emphasis="success" />
+        <StatCard label="Awaiting verification" icon={ShieldCheck} loading={all.isLoading} error={all.error} onRetry={all.refetch} value={formatNumber(pending)} hint="Licence not yet verified" emphasis={pending ? "warning" : "default"} href="/admin/licenses" />
+        <StatCard label="Requests unanswered" icon={Clock} loading={all.isLoading} error={all.error} onRetry={all.refetch} value={formatNumber(waiting)} hint="Patients proposed, no reply yet" emphasis={waiting ? "warning" : "default"} />
       </StatGrid>
       <Card className="overflow-hidden">
         <FilterBar onReset={list.reset} canReset={list.isFiltered}>

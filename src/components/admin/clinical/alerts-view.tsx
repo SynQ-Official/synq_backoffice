@@ -22,7 +22,7 @@ import { AlertsInsights } from "./alerts-insights";
 type Filters = Omit<AlertFilters, "page" | "limit">;
 
 const INITIAL: Filters = { status: "OPEN" };
-const URL_KEYS = ["status", "severity", "type", "unrouted", "sla_breached", "from", "to"] as const satisfies readonly (keyof Filters)[];
+const URL_KEYS = ["status", "severity", "type", "unrouted", "sla_breached", "open", "from", "to"] as const satisfies readonly (keyof Filters)[];
 const columns = alertColumns();
 
 export function ClinicalAlertsView({ focus }: { focus?: string }) {
@@ -59,18 +59,22 @@ export function ClinicalAlertsView({ focus }: { focus?: string }) {
           icon={BellRing}
           emphasis={(open ?? 0) > 0 ? "warning" : "success"}
           loading={totals.open.isLoading}
+          error={totals.open.error}
+          onRetry={totals.open.refetch}
           value={formatNumber(open)}
           hint="Not acknowledged yet"
-          onClick={() => update({ status: "OPEN", unrouted: undefined, sla_breached: undefined })}
+          onClick={() => update({ status: "OPEN", unrouted: undefined, sla_breached: undefined, open: undefined })}
           active={filters.status === "OPEN" && filters.unrouted === undefined && filters.sla_breached === undefined}
         />
         <StatCard
           label="Acknowledged"
           icon={ShieldCheck}
           loading={totals.acknowledged.isLoading}
+          error={totals.acknowledged.error}
+          onRetry={totals.acknowledged.refetch}
           value={formatNumber(acknowledged)}
           hint="Being handled by a clinician"
-          onClick={() => update({ status: "ACKNOWLEDGED", unrouted: undefined, sla_breached: undefined })}
+          onClick={() => update({ status: "ACKNOWLEDGED", unrouted: undefined, sla_breached: undefined, open: undefined })}
           active={filters.status === "ACKNOWLEDGED" && filters.unrouted === undefined && filters.sla_breached === undefined}
         />
         <StatCard
@@ -79,20 +83,24 @@ export function ClinicalAlertsView({ focus }: { focus?: string }) {
           emphasis={unrouted > 0 ? "danger" : "success"}
           live={unrouted > 0}
           loading={totals.unrouted.isLoading}
+          error={totals.unrouted.error}
+          onRetry={totals.unrouted.refetch}
           value={formatNumber(totals.unrouted.data?.total)}
-          hint="No clinician assigned · all statuses"
-          onClick={() => update({ status: undefined, unrouted: true, sla_breached: undefined })}
-          active={filters.unrouted === true && filters.status === undefined}
+          hint="No clinician assigned · still open"
+          onClick={() => update({ status: undefined, unrouted: true, sla_breached: undefined, open: true })}
+          active={filters.unrouted === true && filters.open === true && filters.status === undefined}
         />
         <StatCard
           label="SLA breached"
           icon={ShieldAlert}
           emphasis={breached > 0 ? "danger" : "success"}
           loading={totals.breached.isLoading}
+          error={totals.breached.error}
+          onRetry={totals.breached.refetch}
           value={formatNumber(totals.breached.data?.total)}
-          hint="Past the response deadline · all statuses"
-          onClick={() => update({ status: undefined, sla_breached: true, unrouted: undefined })}
-          active={filters.sla_breached === true && filters.status === undefined}
+          hint="Past the response deadline · still open"
+          onClick={() => update({ status: undefined, sla_breached: true, unrouted: undefined, open: true })}
+          active={filters.sla_breached === true && filters.open === true && filters.status === undefined}
         />
       </StatGrid>
 
@@ -102,7 +110,7 @@ export function ClinicalAlertsView({ focus }: { focus?: string }) {
         <QueueTabs<AlertStatus>
           label="Alert status"
           value={filters.status}
-          onChange={(status) => update({ status })}
+          onChange={(status) => update({ status, open: undefined })}
           tabs={[
             { value: "OPEN", label: "Open", count: open, tone: "warning" },
             { value: "ACKNOWLEDGED", label: "Acknowledged", count: acknowledged, tone: "info" },
@@ -128,14 +136,14 @@ export function ClinicalAlertsView({ focus }: { focus?: string }) {
           <BooleanFilter
             label="Routed"
             value={filters.unrouted}
-            onChange={(v) => update({ unrouted: v })}
+            onChange={(v) => update({ unrouted: v, open: undefined })}
             trueLabel="Unrouted"
             falseLabel="Routed"
           />
           <BooleanFilter
             label="SLA"
             value={filters.sla_breached}
-            onChange={(v) => update({ sla_breached: v })}
+            onChange={(v) => update({ sla_breached: v, open: undefined })}
             trueLabel="Breached"
             falseLabel="Within SLA"
           />

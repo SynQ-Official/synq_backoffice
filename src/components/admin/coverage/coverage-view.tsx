@@ -161,10 +161,10 @@ function OverviewTab({ onBook }: { onBook: (absentId: string) => void }) {
   return (
     <div className="space-y-4">
       <StatGrid>
-        <StatCard label="Clinicians" icon={Users} loading={q.isLoading} value={formatNumber(s?.clinicians ?? 0)} hint="On the platform" />
-        <StatCard label="Covered right now" icon={ShieldCheck} loading={q.isLoading} value={formatNumber(s?.currentlyCovered ?? 0)} hint="Away, with a replacement" emphasis="success" />
-        <StatCard label="On call now" icon={CalendarClock} loading={q.isLoading} value={formatNumber(s?.onCallNow ?? 0)} hint="Answering for a clinic" />
-        <StatCard label="Uncovered patients" icon={UserRoundX} loading={q.isLoading} value={formatNumber(s?.patientsWithoutCover ?? 0)} hint={s?.gaps ? `${s.gaps} unavailable clinician${s.gaps === 1 ? "" : "s"}, nobody covering` : "Nobody is left without a clinician"} emphasis={s?.gaps ? "danger" : "success"} live={!!s?.gaps} />
+        <StatCard label="Clinicians" icon={Users} loading={q.isLoading} error={q.error} onRetry={q.refetch} value={formatNumber(s?.clinicians ?? 0)} hint="On the platform" />
+        <StatCard label="Covered right now" icon={ShieldCheck} loading={q.isLoading} error={q.error} onRetry={q.refetch} value={formatNumber(s?.currentlyCovered ?? 0)} hint="Away, with a replacement" emphasis="success" />
+        <StatCard label="On call now" icon={CalendarClock} loading={q.isLoading} error={q.error} onRetry={q.refetch} value={formatNumber(s?.onCallNow ?? 0)} hint="Answering for a clinic" />
+        <StatCard label="Uncovered patients" icon={UserRoundX} loading={q.isLoading} error={q.error} onRetry={q.refetch} value={formatNumber(s?.patientsWithoutCover ?? 0)} hint={s?.gaps ? `${s.gaps} unavailable clinician${s.gaps === 1 ? "" : "s"}, nobody covering` : "Nobody is left without a clinician"} emphasis={s?.gaps ? "danger" : "success"} live={!!s?.gaps} />
       </StatGrid>
       <Card className="overflow-hidden">
         <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} isLoading={q.isLoading} error={q.error} onRetry={q.refetch} emptyTitle="No clinicians yet" />

@@ -250,12 +250,14 @@ export function NotificationsView() {
       />
 
       <StatGrid>
-        <StatCard label="Notifications" icon={Bell} loading={total.isLoading} value={formatNumber(totalCount)} hint="All time" />
+        <StatCard label="Notifications" icon={Bell} loading={total.isLoading} error={total.error} onRetry={total.refetch} value={formatNumber(totalCount)} hint="All time" />
         <StatCard
           label="Unread"
           icon={Inbox}
           emphasis={unreadCount > 0 ? "warning" : "success"}
           loading={unread.isLoading}
+          error={unread.error}
+          onRetry={unread.refetch}
           value={formatNumber(unreadCount)}
           hint="Not opened by the recipient"
         />
@@ -263,6 +265,8 @@ export function NotificationsView() {
           label="Read"
           icon={CheckCheck}
           loading={total.isLoading}
+          error={total.error ?? unread.error}
+          onRetry={() => void Promise.all([total.refetch(), unread.refetch()])}
           value={formatNumber(Math.max(totalCount - unreadCount, 0))}
           hint="Opened by the recipient"
         />
@@ -270,6 +274,8 @@ export function NotificationsView() {
           label="Unread share"
           icon={Users}
           loading={total.isLoading || unread.isLoading}
+          error={total.error ?? unread.error}
+          onRetry={() => void Promise.all([total.refetch(), unread.refetch()])}
           value={formatPercent(totalCount > 0 ? (unreadCount / totalCount) * 100 : 0)}
           hint="Unread ÷ all notifications"
         />

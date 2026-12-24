@@ -93,10 +93,10 @@ export function FamilyView() {
         description="Parent accounts and the children they ask to follow. Only the child's clinician approves, grants permissions or reinstates; here you can stop access and route a request to the right clinician."
       />
       <StatGrid>
-        <StatCard label="Waiting for a clinician" icon={Users} loading={q.isLoading} value={formatNumber(by.PENDING_REVIEW ?? 0)} hint="Sent, not decided yet" emphasis={by.PENDING_REVIEW ? "warning" : undefined} />
-        <StatCard label="Active" icon={ShieldCheck} loading={q.isLoading} value={formatNumber(by.ACTIVE ?? 0)} hint="Parent confirmed the access" emphasis="success" />
-        <StatCard label="Suspended" icon={Pause} loading={q.isLoading} value={formatNumber(by.SUSPENDED ?? 0)} hint="Reversible by the clinician" />
-        <StatCard label="Revoked" icon={Ban} loading={q.isLoading} value={formatNumber(by.REVOKED ?? 0)} hint="Final" />
+        <StatCard label="Waiting for a clinician" icon={Users} loading={q.isLoading} error={q.error} onRetry={q.refetch} value={formatNumber(by.PENDING_REVIEW ?? 0)} hint="Sent, not decided yet" emphasis={by.PENDING_REVIEW ? "warning" : undefined} />
+        <StatCard label="Active" icon={ShieldCheck} loading={q.isLoading} error={q.error} onRetry={q.refetch} value={formatNumber(by.ACTIVE ?? 0)} hint="Parent confirmed the access" emphasis="success" />
+        <StatCard label="Suspended" icon={Pause} loading={q.isLoading} error={q.error} onRetry={q.refetch} value={formatNumber(by.SUSPENDED ?? 0)} hint="Reversible by the clinician" />
+        <StatCard label="Revoked" icon={Ban} loading={q.isLoading} error={q.error} onRetry={q.refetch} value={formatNumber(by.REVOKED ?? 0)} hint="Final" />
       </StatGrid>
       <Card className="overflow-hidden">
         <FilterBar onReset={list.reset} canReset={list.isFiltered}>

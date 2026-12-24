@@ -17,6 +17,7 @@ import { QueueTabs, TableToolbar } from "@/components/admin/shared/table-toolbar
 import { useApiQuery } from "@/hooks/admin/use-api-query";
 import { useListState } from "@/hooks/admin/use-list-state";
 import { useCrisisCounts } from "@/hooks/admin/use-queue-counts";
+import { openCrisisTotal, readCounter } from "@/lib/counters";
 import { useTablePrefs } from "@/hooks/admin/use-table-prefs";
 import { crisisApi, type CrisisFilters } from "@/lib/api/clinical";
 import { RISK_META, TRIGGER_META } from "@/lib/constants/status";
@@ -27,7 +28,7 @@ import { CrisisDrawer, crisisColumns } from "./crisis-parts";
 type Filters = Omit<CrisisFilters, "page" | "limit">;
 
 const INITIAL: Filters = { status: "PENDING" };
-const URL_KEYS = ["status", "severity", "trigger_type", "sla_breached", "from", "to"] as const satisfies readonly (keyof Filters)[];
+const URL_KEYS = ["status", "severity", "trigger_type", "sla_breached", "open", "from", "to"] as const satisfies readonly (keyof Filters)[];
 const columns = crisisColumns();
 
 export function CrisisEventsView({ focus }: { focus?: string }) {
@@ -44,7 +45,8 @@ export function CrisisEventsView({ focus }: { focus?: string }) {
   const escalated = totals.escalated.data?.total;
   const breached = totals.breached.data?.total ?? 0;
   const critical = totals.criticalPending.data?.total ?? 0;
-  const openCount = (pending ?? 0) + (inProgress ?? 0);
+  // "Nothing open" only when all three statuses loaded; a failed one leaves the hint out.
+  const openTotal = openCrisisTotal(readCounter(totals.pending), readCounter(totals.inProgress), readCounter(totals.escalated));
 
   return (
     <div className="space-y-6">
@@ -60,9 +62,11 @@ export function CrisisEventsView({ focus }: { focus?: string }) {
           emphasis={(pending ?? 0) > 0 ? "danger" : "success"}
           live={critical > 0}
           loading={totals.pending.isLoading}
+          error={totals.pending.error}
+          onRetry={totals.pending.refetch}
           value={formatNumber(pending)}
           hint={critical > 0 ? `${formatNumber(critical)} critical waiting for a handler` : "Waiting for a handler"}
-          onClick={() => update({ status: "PENDING", sla_breached: undefined })}
+          onClick={() => update({ status: "PENDING", sla_breached: undefined, open: undefined })}
           active={filters.status === "PENDING" && filters.sla_breached === undefined}
         />
         <StatCard
@@ -70,9 +74,11 @@ export function CrisisEventsView({ focus }: { focus?: string }) {
           icon={Clock}
           emphasis="warning"
           loading={totals.inProgress.isLoading}
+          error={totals.inProgress.error}
+          onRetry={totals.inProgress.refetch}
           value={formatNumber(inProgress)}
           hint="Taken, not yet closed"
-          onClick={() => update({ status: "IN_PROGRESS", sla_breached: undefined })}
+          onClick={() => update({ status: "IN_PROGRESS", sla_breached: undefined, open: undefined })}
           active={filters.status === "IN_PROGRESS" && filters.sla_breached === undefined}
         />
         <StatCard
@@ -80,18 +86,22 @@ export function CrisisEventsView({ focus }: { focus?: string }) {
           icon={AlertOctagon}
           emphasis={breached > 0 ? "danger" : "success"}
           loading={totals.breached.isLoading}
+          error={totals.breached.error}
+          onRetry={totals.breached.refetch}
           value={formatNumber(totals.breached.data?.total)}
-          hint="Past the response deadline · all statuses"
-          onClick={() => update({ status: undefined, sla_breached: true })}
-          active={filters.sla_breached === true && filters.status === undefined}
+          hint="Past the response deadline · still open"
+          onClick={() => update({ status: undefined, sla_breached: true, open: true })}
+          active={filters.sla_breached === true && filters.open === true && filters.status === undefined}
         />
         <StatCard
           label="Escalated"
           icon={TrendingUp}
           loading={totals.escalated.isLoading}
+          error={totals.escalated.error}
+          onRetry={totals.escalated.refetch}
           value={formatNumber(escalated)}
-          hint={openCount > 0 ? `${formatNumber(openCount)} events still open` : "Nothing open"}
-          onClick={() => update({ status: "ESCALATED", sla_breached: undefined })}
+          hint={openTotal === null ? undefined : openTotal > 0 ? `${formatNumber(openTotal)} events still open` : "Nothing open"}
+          onClick={() => update({ status: "ESCALATED", sla_breached: undefined, open: undefined })}
           active={filters.status === "ESCALATED" && filters.sla_breached === undefined}
         />
       </StatGrid>
@@ -100,7 +110,7 @@ export function CrisisEventsView({ focus }: { focus?: string }) {
         <QueueTabs<CrisisStatus>
           label="Crisis status"
           value={filters.status}
-          onChange={(status) => update({ status })}
+          onChange={(status) => update({ status, open: undefined })}
           tabs={[
             { value: "PENDING", label: "Pending", count: pending, tone: "danger" },
             { value: "IN_PROGRESS", label: "In progress", count: inProgress, tone: "info" },
@@ -126,7 +136,7 @@ export function CrisisEventsView({ focus }: { focus?: string }) {
           <BooleanFilter
             label="SLA"
             value={filters.sla_breached}
-            onChange={(v) => update({ sla_breached: v })}
+            onChange={(v) => update({ sla_breached: v, open: undefined })}
             trueLabel="Breached"
             falseLabel="Within SLA"
           />

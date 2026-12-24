@@ -201,7 +201,7 @@ function AnalyticsSection({ range }: { range: DateRangeValue }) {
         <StatCard
           label="Mira sessions in period"
           icon={Stethoscope}
-          loading={stats.isLoading}
+          loading={stats.isLoading} error={stats.error} onRetry={stats.refetch}
           value={formatNumber(s?.total)}
           hint={range.from || range.to ? "Selected period" : "All time"}
         />
@@ -209,7 +209,7 @@ function AnalyticsSection({ range }: { range: DateRangeValue }) {
           label="Completion rate"
           icon={Percent}
           emphasis="success"
-          loading={stats.isLoading}
+          loading={stats.isLoading} error={stats.error} onRetry={stats.refetch}
           value={formatRatio(s?.completionRate)}
           hint="Completed ÷ started"
         />
@@ -217,14 +217,14 @@ function AnalyticsSection({ range }: { range: DateRangeValue }) {
           label="Abandonment rate"
           icon={Hourglass}
           emphasis={(s?.abandonmentRate ?? 0) > 0.3 ? "warning" : "default"}
-          loading={stats.isLoading}
+          loading={stats.isLoading} error={stats.error} onRetry={stats.refetch}
           value={formatRatio(s?.abandonmentRate)}
           hint="Abandoned ÷ started"
         />
         <StatCard
           label="Sessions in progress"
           icon={TimerReset}
-          loading={stats.isLoading}
+          loading={stats.isLoading} error={stats.error} onRetry={stats.refetch}
           value={formatNumber(s?.byStatus?.ACTIVE)}
           hint="Started and not finished"
         />

@@ -89,20 +89,22 @@ function NotificationsMenu() {
   const { can } = useAdminSession();
   const enabled = can("notifications.view");
   // The bell is this admin's own inbox — not every unread message the platform sent to patients and clinicians.
-  const { data } = useApiQuery(["notifications", "unread-preview"], () => notificationsApi.list({ mine: true, read: false, limit: 5 }), {
+  const { data, error, refetch } = useApiQuery(["notifications", "unread-preview"], () => notificationsApi.list({ mine: true, read: false, limit: 5 }), {
     enabled,
     staleTime: 60_000,
   });
   const markRead = useApiMutation((id: string) => notificationsApi.markRead(id), { invalidate: ["notifications"] });
   if (!enabled) return null;
+  // A failed load has no reliable count: no "0 unread" and no "all caught up" (H6).
+  const failed = !!error;
   const unread = data?.total ?? 0;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
+        <Button variant="ghost" size="icon" className="relative" aria-label={failed ? "Notifications, could not be loaded" : `Notifications${unread ? `, ${unread} unread` : ""}`}>
           <Bell />
-          {unread > 0 && (
+          {!failed && unread > 0 && (
             <span className="absolute right-1.5 top-1.5 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-4 text-destructive-foreground ring-2 ring-card">
               {unread > 99 ? "99+" : unread}
             </span>
@@ -112,10 +114,17 @@ function NotificationsMenu() {
       <DropdownMenuContent className="w-80 p-0">
         <div className="flex items-center justify-between border-b px-3 py-2.5">
           <p className="text-sm font-semibold">Notifications</p>
-          <span className="text-xs text-muted-foreground">{unread} unread</span>
+          <span className="text-xs text-muted-foreground">{failed ? "Unavailable" : `${unread} unread`}</span>
         </div>
         <div className="max-h-80 overflow-y-auto p-1">
-          {data?.data.length ? (
+          {failed ? (
+            <div role="alert" className="flex flex-col items-center gap-2 px-3 py-6 text-center text-[13px] text-muted-foreground">
+              <p>Notifications could not be loaded.</p>
+              <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
+                Retry
+              </Button>
+            </div>
+          ) : data?.data.length ? (
             data.data.map((n) => (
               <BellItem key={n.id} notification={n} onOpen={() => void markRead.mutate(n.id)} />
             ))

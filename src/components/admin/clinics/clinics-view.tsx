@@ -18,6 +18,7 @@ import { clinicsApi } from "@/lib/api/operations";
 import { CLINICIAN_ROLE_LABELS, PSYCHOLOGIST_STATUS_META } from "@/lib/constants/status";
 import { formatDate, formatNumber } from "@/lib/formatters";
 import type { Clinic, ClinicInput, ClinicianRole } from "@/types/admin";
+import { clinicPayload } from "@/lib/clinic-form";
 import { checkPhone } from "@/lib/phone";
 import { errorFor, fieldMessage } from "@/lib/field-errors";
 
@@ -76,20 +77,22 @@ function ClinicFormDialog({
     draft.name.trim().length === 0 ? "Name is required." : draft.name.trim().length > NAME_MAX ? `Maximum ${NAME_MAX} characters.` : refused("name");
   const countryError =
     draft.country.trim().length === 0 ? "Country is required." : draft.country.trim().length > COUNTRY_MAX ? `Maximum ${COUNTRY_MAX} characters.` : refused("country");
-  const timezoneError = draft.timezone.trim().length > TIMEZONE_MAX ? `Maximum ${TIMEZONE_MAX} characters.` : refused("timezone");
+  const timezoneError =
+    editing && draft.timezone.trim().length === 0
+      ? "Timezone is required."
+      : draft.timezone.trim().length > TIMEZONE_MAX
+        ? `Maximum ${TIMEZONE_MAX} characters.`
+        : refused("timezone");
   // An emergency number is a real number (international form) or a short code such as 999; the API stores it normalised.
   const phone = draft.emergencyNumber.trim() ? checkPhone(draft.emergencyNumber, "emergency") : null;
   const phoneError = phone && !phone.ok ? fieldMessage(phone.code) : refused("emergencyNumber");
-  const valid = !nameError && !countryError && !timezoneError && !phoneError;
+  const payload = clinicPayload({ ...draft, emergencyNumber: phone?.ok ? phone.phone : "" }, editing);
+  const valid = !nameError && !countryError && !timezoneError && !phoneError && payload.ok;
 
   const submit = () => {
-    if (!valid) return;
-    const input: ClinicInput = {
-      name: draft.name.trim(),
-      country: draft.country.trim(),
-      timezone: draft.timezone.trim() || undefined,
-      emergencyNumber: phone?.ok ? phone.phone : undefined,
-    };
+    if (!payload.ok) return;
+    // Editing sends an emptied emergency number as null (cleared); creating leaves it out.
+    const input: ClinicInput = payload.input;
     void mutation.mutate(input);
   };
 
@@ -111,7 +114,7 @@ function ClinicFormDialog({
         <Field label="Country" htmlFor="clinic-country" error={countryError}>
           <Input id="clinic-country" value={draft.country} maxLength={COUNTRY_MAX} onChange={(e) => set("country", e.target.value)} placeholder="e.g. United Arab Emirates" />
         </Field>
-        <Field label="Timezone" htmlFor="clinic-timezone" error={timezoneError} hint="IANA name, e.g. Asia/Dubai">
+        <Field label="Timezone" htmlFor="clinic-timezone" error={timezoneError} hint={editing ? "IANA name, e.g. Asia/Dubai" : "IANA name, e.g. Asia/Dubai. Empty = UTC"}>
           <Input id="clinic-timezone" value={draft.timezone} maxLength={TIMEZONE_MAX} onChange={(e) => set("timezone", e.target.value)} />
         </Field>
       </div>

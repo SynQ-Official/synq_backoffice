@@ -70,10 +70,10 @@ function Overview({ days }: { days: number }) {
     <section className="space-y-4">
       <SectionHeader title="Overview" description={d ? `Rule set ${d.ruleSetVersion} · last ${d.days} days` : undefined} />
       <StatGrid>
-        <StatCard label="Decisions" loading={!d} value={formatNumber(d?.decisions.total)} />
-        <StatCard label="Clinician ratings · useful" loading={!d} value={pct(d?.clinicalUtility.usefulRate)} hint={d ? `${formatNumber(d.clinicalUtility.ratings)} ratings · ${pct(d.clinicalUtility.incorrectRate)} incorrect` : undefined} />
-        <StatCard label="Patient usefulness (activities)" loading={!d} value={d?.patientFeedback.find((f) => f.subject === "ACTIVITY")?.avgUsefulness?.toString() ?? "—"} hint="Average rating, 1 to 5" />
-        <StatCard label="Rules switched off" loading={!d} value={formatNumber(d?.disabledRules)} emphasis={d && d.disabledRules > 0 ? "danger" : "default"} />
+        <StatCard label="Decisions" loading={!d} error={q.error} onRetry={q.refetch} value={formatNumber(d?.decisions.total)} />
+        <StatCard label="Clinician ratings · useful" loading={!d} error={q.error} onRetry={q.refetch} value={pct(d?.clinicalUtility.usefulRate)} hint={d ? `${formatNumber(d.clinicalUtility.ratings)} ratings · ${pct(d.clinicalUtility.incorrectRate)} incorrect` : undefined} />
+        <StatCard label="Patient usefulness (activities)" loading={!d} error={q.error} onRetry={q.refetch} value={d?.patientFeedback.find((f) => f.subject === "ACTIVITY")?.avgUsefulness?.toString() ?? "—"} hint="Average rating, 1 to 5" />
+        <StatCard label="Rules switched off" loading={!d} error={q.error} onRetry={q.refetch} value={formatNumber(d?.disabledRules)} emphasis={d && d.disabledRules > 0 ? "danger" : "default"} />
       </StatGrid>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

@@ -68,7 +68,7 @@ export function RealtimeView() {
                   key={kind}
                   label={KIND_LABEL[kind]}
                   icon={KIND_ICON[kind]}
-                  value={formatNumber(stats.connected[kind])}
+                  error={q.error} onRetry={q.refetch} value={formatNumber(stats.connected[kind])}
                   hint="Connected now"
                   live={stats.connected[kind] > 0}
                 />
@@ -76,7 +76,7 @@ export function RealtimeView() {
               <StatCard
                 label="Total connected"
                 icon={Radio}
-                value={formatNumber(stats.connected.total)}
+                error={q.error} onRetry={q.refetch} value={formatNumber(stats.connected.total)}
                 hint={stats.connected.total === 0 ? "No one is connected right now" : "Distinct accounts, live channel"}
                 emphasis={stats.connected.total > 0 ? "success" : "default"}
                 live={stats.connected.total > 0}

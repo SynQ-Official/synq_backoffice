@@ -15,6 +15,7 @@ import { RiskBadge, SlaBadge, StatusBadge } from "@/components/admin/shared/stat
 import { useApiMutation } from "@/hooks/admin/use-api-mutation";
 import { useApiQuery } from "@/hooks/admin/use-api-query";
 import { crisisApi } from "@/lib/api/clinical";
+import { escalationToast, routingWarning } from "@/lib/crisis-routing";
 import { CRISIS_STATUS_META, TRIGGER_META } from "@/lib/constants/status";
 import { formatDateTime, formatDeadline, formatNumber, humanize, patientRef } from "@/lib/formatters";
 import type { CrisisEvent, CrisisStatus } from "@/types/admin";
@@ -138,7 +139,6 @@ function ReasonDialog({
 export function CrisisDrawer({ crisisId, onClose }: { crisisId: string | null; onClose: () => void }) {
   const q = useApiQuery(crisisId ? ["crisis-events", "detail", crisisId] : null, () => crisisApi.get(crisisId!));
   const [dialog, setDialog] = useState<"resolve" | "escalate" | "false" | null>(null);
-  const [unrouted, setUnrouted] = useState<string | null>(null);
 
   const take = useApiMutation(() => crisisApi.take(crisisId!), {
     invalidate: ["crisis-events", "dashboard", "clinical-alerts"],
@@ -155,14 +155,11 @@ export function CrisisDrawer({ crisisId, onClose }: { crisisId: string | null; o
   });
   const escalate = useApiMutation((reason: string) => crisisApi.escalate(crisisId!, reason), {
     invalidate: ["crisis-events", "dashboard", "clinical-alerts"],
-    successMessage: (r) =>
-      r.routing.unrouted
-        ? "Crisis escalated, but no clinician could be routed"
-        : "Crisis escalated and routed to a clinician",
-    onSuccess: (r) => setUnrouted(r.routing.unrouted ? (r.routing.reason ?? "ANONYMOUS_SESSION") : null),
+    successMessage: (r) => escalationToast(r.routing),
   });
 
   const c = q.data;
+  const warning = routingWarning(c);
   const deadline = formatDeadline(c?.slaDeadline);
   const isClosed = !!c && CLOSED.includes(c.status);
 
@@ -185,13 +182,10 @@ export function CrisisDrawer({ crisisId, onClose }: { crisisId: string | null; o
         footer={
           c && (
             <Can permission="crisis.manage">
-              {unrouted && (
+              {warning && (
                 <div role="alert" className="flex w-full items-start gap-2 rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-xs text-warning">
                   <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
-                  <span>
-                    The escalation was recorded but no clinical alert was routed
-                    {unrouted === "ANONYMOUS_SESSION" ? " because the session was anonymous." : ". This patient has no clinician: use “Propose an assignment”."}
-                  </span>
+                  <span>{warning}</span>
                 </div>
               )}
               <div className="flex w-full flex-wrap gap-2">

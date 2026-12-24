@@ -59,10 +59,10 @@ function DriftSection() {
           )}
 
           <StatGrid className="xl:grid-cols-3">
-            <StatCard label="Sessions · last 7 days" loading={!d} value={formatNumber(d?.totalSessions7d)} />
+            <StatCard label="Sessions · last 7 days" loading={!d} error={q.error} onRetry={q.refetch} value={formatNumber(d?.totalSessions7d)} />
             <StatCard
               label="Crisis sessions · last 7 days"
-              loading={!d}
+              loading={!d} error={q.error} onRetry={q.refetch}
               emphasis={d?.driftDetected ? "danger" : "default"}
               value={formatNumber(d?.crisisSessions7d)}
               hint={
@@ -74,7 +74,7 @@ function DriftSection() {
                 ) : undefined
               }
             />
-            <StatCard label="Crisis sessions · previous 7 days" loading={!d} value={formatNumber(d?.previousPeriodCrisis)} />
+            <StatCard label="Crisis sessions · previous 7 days" loading={!d} error={q.error} onRetry={q.refetch} value={formatNumber(d?.previousPeriodCrisis)} />
           </StatGrid>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

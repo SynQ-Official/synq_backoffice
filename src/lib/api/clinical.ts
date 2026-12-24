@@ -18,6 +18,8 @@ export interface CrisisFilters extends PageQuery {
   status?: CrisisStatus;
   severity?: RiskLevel;
   sla_breached?: boolean;
+  /** true = still open, false = closed, absent = all. */
+  open?: boolean;
   trigger_type?: TriggerType;
   userId?: string;
   from?: string;
@@ -31,6 +33,8 @@ export interface AlertFilters extends PageQuery {
   type?: AlertType;
   sla_breached?: boolean;
   unrouted?: boolean;
+  /** true = still open, false = closed, absent = all. */
+  open?: boolean;
   userId?: string;
   from?: string;
   to?: string;

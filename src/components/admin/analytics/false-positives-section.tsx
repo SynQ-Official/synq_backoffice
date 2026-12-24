@@ -34,9 +34,9 @@ export function FalsePositivesSection() {
   return (
     <div className="space-y-4">
       <StatGrid className="xl:grid-cols-3">
-        <StatCard label="False-positive rate" icon={Target} loading={!d} emphasis={rate !== null && rate > 20 ? "warning" : "default"} value={formatPercent(rate)} hint="False alerts ÷ all crisis events" />
-        <StatCard label="False alerts" icon={CircleSlash} loading={!d} value={formatNumber(d?.falseAlerts)} />
-        <StatCard label="Crisis events" icon={Siren} href="/admin/crisis-events" loading={!d} value={formatNumber(d?.totalCrisis)} hint="All time" />
+        <StatCard label="False-positive rate" icon={Target} loading={!d} error={q.error} onRetry={q.refetch} emphasis={rate !== null && rate > 20 ? "warning" : "default"} value={formatPercent(rate)} hint="False alerts ÷ all crisis events" />
+        <StatCard label="False alerts" icon={CircleSlash} loading={!d} error={q.error} onRetry={q.refetch} value={formatNumber(d?.falseAlerts)} />
+        <StatCard label="Crisis events" icon={Siren} href="/admin/crisis-events" loading={!d} error={q.error} onRetry={q.refetch} value={formatNumber(d?.totalCrisis)} hint="All time" />
       </StatGrid>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <ChartCard
