@@ -17,6 +17,9 @@ describe("messages", () => {
   it("say what is wrong for the phone codes", () => {
     for (const code of ["isPhone", "phoneCountryRequired", "phoneNotPossible", "phoneNotValid"]) assert.notEqual(fieldMessage(code), GENERIC);
   });
+  it("explains a person who cannot take the work", () => {
+    assert.equal(fieldMessage("notEligible"), "This person cannot take this on. Choose another clinician.");
+  });
   it("never show an unknown code", () => {
     assert.equal(fieldMessage("brandNewCode"), GENERIC);
     assert.equal(fieldMessage(undefined), GENERIC);

@@ -17,6 +17,7 @@ import { StatusBadge } from "@/components/admin/shared/status-badge";
 import { useApiMutation } from "@/hooks/admin/use-api-mutation";
 import { useApiQuery } from "@/hooks/admin/use-api-query";
 import { useListState } from "@/hooks/admin/use-list-state";
+import { isClinicalRole } from "@/lib/clinical-roles";
 import { assignmentsApi, type AssignmentFilters } from "@/lib/api/assignments";
 import { usersApi } from "@/lib/api/users";
 import { ASSIGNMENT_STAGE_META, CLINICIAN_ROLE_LABELS } from "@/lib/constants/status";
@@ -40,8 +41,8 @@ function AssignDialog({ open, onOpenChange, patientId }: { open: boolean; onOpen
   const patients = useApiQuery(search.length >= 2 && !patient ? ["users", "assign-picker", search] : null, () =>
     usersApi.list({ search, status: "ACTIVE", limit: 6 }),
   );
-  const clinicians = useApiQuery(open ? ["assignments", "directory", "active-picker"] : null, () =>
-    assignmentsApi.directory({ status: "ACTIVE", limit: 100 }),
+  const clinicians = useApiQuery(open ? ["assignments", "directory", "active-picker", "clinical"] : null, () =>
+    assignmentsApi.directory({ status: "ACTIVE", limit: 100, clinical: true }),
   );
 
   const mutation = useApiMutation(
@@ -98,7 +99,7 @@ function AssignDialog({ open, onOpenChange, patientId }: { open: boolean; onOpen
           </>
         )}
       </Field>
-      <Field label="Clinician" htmlFor="assign-clinician" hint="Only active clinicians can receive patients.">
+      <Field label="Clinician" htmlFor="assign-clinician" hint="Only active clinicians can receive patients. Care coordinators are not listed.">
         <Select value={psychologistId} onValueChange={setPsychologistId}>
           <SelectTrigger id="assign-clinician">
             <SelectValue placeholder={clinicians.isLoading ? "Loading…" : "Select a clinician"} />
@@ -200,7 +201,7 @@ function AssignmentsTab({ focus }: { focus?: string }) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                {!a.isPrimary && (
+                {!a.isPrimary && isClinicalRole(a.psychologist.clinicalRole) && (
                   <DropdownMenuItem onSelect={() => void primary.mutate(a.id)}>
                     <Crown /> Make primary
                   </DropdownMenuItem>

@@ -27,7 +27,7 @@ export function ClinicianPicker({
   onChange: (psychologistId: string) => void;
   exclude?: string[];
 }) {
-  const roster = useApiQuery(["psychologists", "picker", "active"], () => psychologistsApi.directory({ limit: 100, status: "ACTIVE" }));
+  const roster = useApiQuery(["psychologists", "picker", "active", "clinical"], () => psychologistsApi.directory({ limit: 100, status: "ACTIVE", clinical: true }));
   const availability = useApiQuery(["emergency", "availability", value], () => emergencyApi.availability(value), { enabled: !!value, staleTime: 15_000 });
   const clinicians = (roster.data?.data ?? []).filter((c) => c.status === "ACTIVE" && !exclude.includes(c.id));
   const absence = availability.data?.data.current.absence ?? null;

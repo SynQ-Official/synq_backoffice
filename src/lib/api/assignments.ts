@@ -24,6 +24,8 @@ export interface AssignmentFilters extends PageQuery {
 export interface DirectoryFilters extends PageQuery {
   status?: PsychologistStatus;
   search?: string;
+  /** true: only clinicians who can take a patient (no care coordinator). */
+  clinical?: boolean;
 }
 
 export const assignmentsApi = {

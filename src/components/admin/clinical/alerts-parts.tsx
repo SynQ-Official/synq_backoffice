@@ -111,7 +111,7 @@ function RerouteDialog({ alert, open, onOpenChange }: { alert: ClinicalAlert; op
         }
       }}
     >
-      <Field label="Clinician" htmlFor="reroute-psychologist" hint="Only active clinicians are listed. Someone who is away is flagged once chosen.">
+      <Field label="Clinician" htmlFor="reroute-psychologist" hint="Only active clinicians are listed; care coordinators are not. Someone who is away is flagged once chosen.">
         <ClinicianPicker id="reroute-psychologist" value={psychologistId} onChange={setPsychologistId} exclude={alert.routedToId ? [alert.routedToId] : []} />
       </Field>
       <Field

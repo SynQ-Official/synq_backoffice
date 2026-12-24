@@ -21,6 +21,7 @@ import { useApiQuery } from "@/hooks/admin/use-api-query";
 import { useListState } from "@/hooks/admin/use-list-state";
 import { coverageApi, type CoverageFilters } from "@/lib/api/coverage";
 import { psychologistsApi } from "@/lib/api/assignments";
+import { isClinicalRole } from "@/lib/clinical-roles";
 import { CLINICIAN_ROLE_LABELS, PSYCHOLOGIST_STATUS_META } from "@/lib/constants/status";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -82,7 +83,7 @@ function BookDialog({ absentId, onClose }: { absentId?: string; onClose: () => v
         <Select value={covering} onValueChange={setCovering}>
           <SelectTrigger id="cv-covering"><SelectValue placeholder="Select a clinician" /></SelectTrigger>
           <SelectContent>
-            {list.filter((c) => c.status === "ACTIVE" && c.id !== absent).map((c) => (
+            {list.filter((c) => c.status === "ACTIVE" && c.id !== absent && isClinicalRole(c.clinicalRole)).map((c) => (
               <SelectItem key={c.id} value={c.id}>{fullName(c)} · {CLINICIAN_ROLE_LABELS[c.clinicalRole]}{c.clinic ? ` · ${c.clinic.name}` : ""}</SelectItem>
             ))}
           </SelectContent>

@@ -33,6 +33,7 @@ const MESSAGES: Record<string, string> = {
   isTimeZone: "Enter a valid IANA time zone, for example Asia/Dubai.",
   taken: "Already in use. Choose another.",
   containsNullByte: "This text contains a character that cannot be saved.",
+  notEligible: "This person cannot take this on. Choose another clinician.",
 };
 
 /** The sentence for an API field code. */
