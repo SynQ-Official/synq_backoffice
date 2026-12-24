@@ -454,6 +454,8 @@ export interface PatientAssignment {
   psychologistDeclinedAt: string | null;
   declineReason: string | null;
   isPrimary: boolean;
+  /** Set by the list endpoint: whether the patient has an ACTIVE primary clinician. */
+  patientHasPrimary?: boolean;
   assignedAt: string;
   consentedAt: string | null;
   endedAt: string | null;

@@ -21,6 +21,7 @@ import { psychologistsApi } from "@/lib/api/assignments";
 import { emergencyApi, type EmergencyFilters } from "@/lib/api/emergency";
 import { usersApi } from "@/lib/api/users";
 import { absenceLabel, caseSteps, patientLabel, reasonError, REASON_MAX } from "@/lib/emergency";
+import { primaryMarker } from "@/lib/primary-clinician";
 import { formatDateTime } from "@/lib/formatters";
 import type { AdminUser, EmergencyCase, EmergencyCaseStatus } from "@/types/admin";
 
@@ -117,7 +118,7 @@ function OpenCaseDialog({ onClose }: { onClose: () => void }) {
                 {ctx.careTeam.map((m) => (
                   <li key={m.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-medium">{fullName(m.psychologist)}</span>
-                    {m.isPrimary && <Badge tone="info">Primary</Badge>}
+                    {primaryMarker(m) && <Badge tone={primaryMarker(m)?.tone}>{primaryMarker(m)?.label}</Badge>}
                     {m.currentAbsence && <Badge tone="warning"><CalendarOff aria-hidden /> {absenceLabel(m.currentAbsence.kind)} until {formatDateTime(m.currentAbsence.endsAt)}</Badge>}
                   </li>
                 ))}

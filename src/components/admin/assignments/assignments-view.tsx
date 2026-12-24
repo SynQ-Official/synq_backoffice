@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Crown, MoreHorizontal, Plus, Search, UserRoundX } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -18,6 +19,7 @@ import { useApiMutation } from "@/hooks/admin/use-api-mutation";
 import { useApiQuery } from "@/hooks/admin/use-api-query";
 import { useListState } from "@/hooks/admin/use-list-state";
 import { isClinicalRole } from "@/lib/clinical-roles";
+import { END_PRIMARY_NOTE, hasNoPrimaryWarning, NO_PRIMARY_LABEL, PROPOSE_CHECKBOX_LABEL, PROPOSE_HINT, primaryActionLabel, primaryMarker, primarySuccessMessage } from "@/lib/primary-clinician";
 import { assignmentsApi, type AssignmentFilters } from "@/lib/api/assignments";
 import { usersApi } from "@/lib/api/users";
 import { ASSIGNMENT_STAGE_META, CLINICIAN_ROLE_LABELS } from "@/lib/constants/status";
@@ -115,8 +117,9 @@ function AssignDialog({ open, onOpenChange, patientId }: { open: boolean; onOpen
       </Field>
       <label className="flex items-center gap-2 text-[13px]">
         <input type="checkbox" checked={isPrimary} onChange={(e) => setPrimary(e.target.checked)} className="size-4 accent-primary" />
-        Make this clinician the patient&apos;s primary referent
+        {PROPOSE_CHECKBOX_LABEL}
       </label>
+      <p className="-mt-2 text-xs text-muted-foreground">{PROPOSE_HINT}</p>
     </FormDialog>
   );
 }
@@ -133,9 +136,9 @@ function AssignmentsTab({ focus }: { focus?: string }) {
     invalidate: ["assignments"],
     successMessage: "Assignment ended",
   });
-  const primary = useApiMutation((id: string) => assignmentsApi.makePrimary(id), {
+  const primary = useApiMutation((v: { id: string; status: string }) => assignmentsApi.makePrimary(v.id), {
     invalidate: ["assignments"],
-    successMessage: "Primary clinician updated",
+    successMessage: (_result, v) => primarySuccessMessage(v.status),
   });
 
   const columns: Column<PatientAssignment>[] = [
@@ -147,6 +150,7 @@ function AssignmentsTab({ focus }: { focus?: string }) {
         <div>
           <p className="font-medium">{a.user.nickname}</p>
           <p className="text-xs text-muted-foreground">{patientRef(a.user.patientNumber)}</p>
+          {hasNoPrimaryWarning(a.patientHasPrimary) && <Badge tone="warning" className="mt-1">{NO_PRIMARY_LABEL}</Badge>}
         </div>
       ),
     },
@@ -157,8 +161,9 @@ function AssignmentsTab({ focus }: { focus?: string }) {
         <div>
           <p className="flex items-center gap-1.5">
             {fullName(a.psychologist)}
-            {a.isPrimary && <Crown className="size-3.5 text-brand-gold" aria-label="Primary clinician" />}
+            {a.status === "ACTIVE" && a.isPrimary && <Crown className="size-3.5 text-brand-gold" aria-label="Primary clinician" />}
           </p>
+          {primaryMarker(a)?.tone === "neutral" && <p className="text-xs font-medium text-muted-foreground">{primaryMarker(a)?.label}</p>}
           <p className="text-xs text-muted-foreground">{CLINICIAN_ROLE_LABELS[a.psychologist.clinicalRole]}</p>
         </div>
       ),
@@ -202,8 +207,8 @@ function AssignmentsTab({ focus }: { focus?: string }) {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {!a.isPrimary && isClinicalRole(a.psychologist.clinicalRole) && (
-                  <DropdownMenuItem onSelect={() => void primary.mutate(a.id)}>
-                    <Crown /> Make primary
+                  <DropdownMenuItem onSelect={() => void primary.mutate({ id: a.id, status: a.status })}>
+                    <Crown /> {primaryActionLabel(a.status)}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem className="text-destructive" onSelect={() => setEnding(a)}>
@@ -260,7 +265,7 @@ function AssignmentsTab({ focus }: { focus?: string }) {
         open={!!ending}
         onOpenChange={(o) => !o && setEnding(null)}
         title="End this assignment?"
-        description={ending ? `${ending.user.nickname} will no longer be followed by ${fullName(ending.psychologist)}.` : undefined}
+        description={ending ? `${ending.user.nickname} will no longer be followed by ${fullName(ending.psychologist)}. ${END_PRIMARY_NOTE}` : undefined}
         confirmLabel="End assignment"
         destructive
         reason={{ label: "Reason", placeholder: "Why is this assignment ending?", maxLength: REASON_MAX }}
