@@ -41,3 +41,11 @@ describe("outcomeUnknown", () => {
     assert.equal(outcomeUnknown(503), true);
   });
 });
+
+describe("coverage and licence refusals", () => {
+  it("say why the date or the clinician is refused", () => {
+    assert.equal(fieldMessage("inPast"), "This date is in the past.");
+    assert.equal(fieldMessage("licenceExpired"), "This clinician's licence is expired or ends before the shift does.");
+    assert.equal(fieldMessage("away"), "This clinician is away during this period.");
+  });
+});

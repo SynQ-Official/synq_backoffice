@@ -34,6 +34,9 @@ const MESSAGES: Record<string, string> = {
   taken: "Already in use. Choose another.",
   containsNullByte: "This text contains a character that cannot be saved.",
   notEligible: "This person cannot take this on. Choose another clinician.",
+  inPast: "This date is in the past.",
+  licenceExpired: "This clinician's licence is expired or ends before the shift does.",
+  away: "This clinician is away during this period.",
 };
 
 /** The sentence for an API field code. */

@@ -22,6 +22,8 @@ import { psychologistsApi, type DirectoryFilters } from "@/lib/api/assignments";
 import { licensesApi } from "@/lib/api/operations";
 import { CLINICIAN_ROLE_LABELS, LICENSE_AUTHORITY_LABELS, PSYCHOLOGIST_STATUS_META } from "@/lib/constants/status";
 import { formatDate } from "@/lib/formatters";
+import { expiryError, minExpiryDate, verifiedMessage } from "@/lib/licence";
+import { errorFor, fieldMessage } from "@/lib/field-errors";
 import { isResubmission } from "@/lib/licenses";
 import {
   LICENSE_AUTHORITIES,
@@ -67,10 +69,14 @@ function VerifyDialog({
   const [draft, setDraft] = useState<VerifyDraft>({ ...EMPTY_VERIFY, licenseNumber: initialLicenseNumber });
   const mutation = useApiMutation((input: LicenseVerifyInput) => licensesApi.verify(psychologistId, input), {
     invalidate: ["psychologists", "clinics", "clinical-alerts"],
-    successMessage: "License verification recorded",
+    successMessage: (result) => verifiedMessage(result.psychologistStatus),
     onSuccess: () => onOpenChange(false),
   });
-  const set = <K extends keyof VerifyDraft>(key: K, value: VerifyDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
+  // Editing a field clears the last refusal: the API's reason was about the value that was sent.
+  const set = <K extends keyof VerifyDraft>(key: K, value: VerifyDraft[K]) => {
+    mutation.reset();
+    setDraft((d) => ({ ...d, [key]: value }));
+  };
 
   const numberError =
     draft.licenseNumber.trim().length === 0
@@ -80,7 +86,10 @@ function VerifyDialog({
         : null;
   const authorityNameRequired = draft.authority === "OTHER";
   const authorityNameError = authorityNameRequired && draft.authorityName.trim().length === 0 ? "Name the authority for an “Other” licence." : null;
-  const valid = !numberError && !authorityNameError;
+  // What the API refused on the expiry date, under what is checked here.
+  const refusedExpiry = errorFor(mutation.error?.fieldErrors ?? [], "expiresAt");
+  const expiryMessage = expiryError(draft.expiresAt) ?? (refusedExpiry ? fieldMessage(refusedExpiry.code) : null);
+  const valid = !numberError && !authorityNameError && !expiryMessage;
 
   const submit = () => {
     if (!valid) return;
@@ -141,8 +150,8 @@ function VerifyDialog({
         />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Expires on" htmlFor="license-expires" hint="Leave empty if unknown.">
-          <Input id="license-expires" type="date" value={draft.expiresAt} onChange={(e) => set("expiresAt", e.target.value)} />
+        <Field label="Expires on" htmlFor="license-expires" hint="Leave empty if unknown." error={expiryMessage}>
+          <Input id="license-expires" type="date" min={minExpiryDate()} value={draft.expiresAt} onChange={(e) => set("expiresAt", e.target.value)} />
         </Field>
         <Field label="Evidence URL" htmlFor="license-evidence" hint="Optional link to the register entry.">
           <Input
@@ -278,6 +287,7 @@ export function LicensesView({ focus }: { focus?: string }) {
           <ul className="space-y-1 text-[13px] text-muted-foreground">
             <li>· Check the licence number against the issuing authority&apos;s public register before recording a decision.</li>
             <li>· A verified licence lets the clinician receive routed clinical alerts and take crisis coverage.</li>
+            <li>· Verifying a licence does not reactivate a suspended or deactivated account. Do that from the Psychologists page, with a reason.</li>
             <li>· A rejected clinician can resubmit from the clinician app. Their resubmission appears here as PENDING with a Resubmission badge.</li>
           </ul>
           <PrivacyNote>Clinician identity documents and register screenshots are not stored in SynQ and cannot be attached here.</PrivacyNote>

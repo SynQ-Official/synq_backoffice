@@ -407,6 +407,11 @@ export interface LicenseVerifyInput {
   evidenceUrl?: string;
 }
 
+/** The verification answer: the account status the verification left (a suspended clinician stays suspended). */
+export interface LicenseVerifyResult extends LicenseVerification {
+  psychologistStatus: PsychologistStatus;
+}
+
 export interface LicenseVerification {
   id: string;
   psychologistId: string;

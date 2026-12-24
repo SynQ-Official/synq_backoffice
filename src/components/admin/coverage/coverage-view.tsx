@@ -20,6 +20,8 @@ import { useApiMutation } from "@/hooks/admin/use-api-mutation";
 import { useApiQuery } from "@/hooks/admin/use-api-query";
 import { useListState } from "@/hooks/admin/use-list-state";
 import { coverageApi, type CoverageFilters } from "@/lib/api/coverage";
+import { showCoverNow } from "@/lib/coverage";
+import { errorFor, fieldMessage } from "@/lib/field-errors";
 import { psychologistsApi } from "@/lib/api/assignments";
 import { isClinicalRole } from "@/lib/clinical-roles";
 import { CLINICIAN_ROLE_LABELS, PSYCHOLOGIST_STATUS_META } from "@/lib/constants/status";
@@ -58,12 +60,13 @@ function BookDialog({ absentId, onClose }: { absentId?: string; onClose: () => v
   );
 
   const list = clinicians.data?.data ?? [];
+  const coveringRefusal = errorFor(m.error?.fieldErrors ?? [], "coveringId");
   const valid = !!covering && (kind === "ON_CALL" || (!!absent && absent !== covering)) && !!from && !!to && new Date(to) > new Date(from);
 
   return (
     <FormDialog error={m.error} open onOpenChange={(o) => !o && onClose()} title="Book cover" description="Alerts for the covered clinician's patients are routed to the covering clinician during the shift, and they can open those patients (consent still applies)." submitLabel="Book" isPending={m.isPending} canSubmit={valid} onSubmit={() => void m.mutate(undefined)}>
       <Field label="Type" htmlFor="cv-type">
-        <Select value={kind} onValueChange={(v) => setKind(v as CoverageType)}>
+        <Select value={kind} onValueChange={(v) => { m.reset(); setKind(v as CoverageType); }}>
           <SelectTrigger id="cv-type"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="LEAVE_COVER">Absence cover: replaces one clinician</SelectItem>
@@ -73,14 +76,14 @@ function BookDialog({ absentId, onClose }: { absentId?: string; onClose: () => v
       </Field>
       {kind === "LEAVE_COVER" && (
         <Field label="Clinician who is away" htmlFor="cv-absent">
-          <Select value={absent} onValueChange={setAbsent}>
+          <Select value={absent} onValueChange={(v) => { m.reset(); setAbsent(v); }}>
             <SelectTrigger id="cv-absent"><SelectValue placeholder="Select a clinician" /></SelectTrigger>
             <SelectContent>{list.map((c) => <SelectItem key={c.id} value={c.id}>{fullName(c)} · {c.activeCaseload} active</SelectItem>)}</SelectContent>
           </Select>
         </Field>
       )}
-      <Field label="Covering clinician" htmlFor="cv-covering" hint="Only active clinicians can cover.">
-        <Select value={covering} onValueChange={setCovering}>
+      <Field label="Covering clinician" htmlFor="cv-covering" hint="Only active clinicians with a valid licence who are not away can cover." error={coveringRefusal ? fieldMessage(coveringRefusal.code) : null}>
+        <Select value={covering} onValueChange={(v) => { m.reset(); setCovering(v); }}>
           <SelectTrigger id="cv-covering"><SelectValue placeholder="Select a clinician" /></SelectTrigger>
           <SelectContent>
             {list.filter((c) => c.status === "ACTIVE" && c.id !== absent && isClinicalRole(c.clinicalRole)).map((c) => (
@@ -90,8 +93,8 @@ function BookDialog({ absentId, onClose }: { absentId?: string; onClose: () => v
         </Select>
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="From" htmlFor="cv-from"><Input id="cv-from" type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field label="Until" htmlFor="cv-to" error={from && to && new Date(to) <= new Date(from) ? "Must be after the start" : null}><Input id="cv-to" type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+        <Field label="From" htmlFor="cv-from"><Input id="cv-from" type="datetime-local" value={from} onChange={(e) => { m.reset(); setFrom(e.target.value); }} /></Field>
+        <Field label="Until" htmlFor="cv-to" error={from && to && new Date(to) <= new Date(from) ? "Must be after the start" : null}><Input id="cv-to" type="datetime-local" value={to} onChange={(e) => { m.reset(); setTo(e.target.value); }} /></Field>
       </div>
     </FormDialog>
   );
@@ -111,14 +114,23 @@ function OverviewTab({ onBook }: { onBook: (absentId: string) => void }) {
         </div>
       ),
     },
-    { id: "status", header: "Status", cell: (r) => <StatusBadge value={r.status} meta={PSYCHOLOGIST_STATUS_META} /> },
+    {
+      id: "status", header: "Status",
+      cell: (r) => (
+        <div className="flex flex-col items-start gap-1.5">
+          <StatusBadge value={r.status} meta={PSYCHOLOGIST_STATUS_META} />
+          {r.unavailableReason === "LICENCE_EXPIRED" && <Badge tone="warning">Licence expired</Badge>}
+          {r.unavailableReason === "AWAY" && <Badge tone="warning">Away</Badge>}
+        </div>
+      ),
+    },
     { id: "patients", header: "Active patients", align: "right", cell: (r) => formatNumber(r.activePatients) },
     {
       id: "cover", header: "Cover now",
       cell: (r) =>
         r.gap ? (
           <Badge tone="danger"><ShieldAlert /> Patients uncovered</Badge>
-        ) : r.coveredNow ? (
+        ) : r.coveredNow && showCoverNow(r) ? (
           <span className="text-[13px]">{r.coveredBy.map(fullName).join(", ")}</span>
         ) : (
           <span className="text-muted-foreground">—</span>

@@ -6,6 +6,7 @@ import type {
   ClinicInput,
   LicenseVerification,
   LicenseVerifyInput,
+  LicenseVerifyResult,
   BroadcastInput,
   NotificationAudience,
   NotificationSummary,
@@ -65,7 +66,7 @@ export const parentLibraryApi = {
 
 export const licensesApi = {
   verify: (psychologistId: string, input: LicenseVerifyInput) =>
-    api.post<LicenseVerification>(`/psychologists/${psychologistId}/license/verify`, input),
+    api.post<LicenseVerifyResult>(`/psychologists/${psychologistId}/license/verify`, input),
   reject: (psychologistId: string, rejectionReason: string) =>
     api.post<LicenseVerification>(`/psychologists/${psychologistId}/license/reject`, { rejectionReason }),
 };

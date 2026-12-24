@@ -122,6 +122,8 @@ export interface CoverageOverviewRow {
   covering: Array<{ shiftId: string; absent: { id: string; firstName: string; lastName: string } | null; type: CoverageType; endsAt: string }>;
   absences: Array<{ id: string; type: CoverageType; startsAt: string; endsAt: string; active: boolean; covering: { id: string; firstName: string; lastName: string; status: PsychologistStatus } }>;
   upcomingCover: Array<{ id: string; type: CoverageType; startsAt: string; endsAt: string; absent: { id: string; firstName: string; lastName: string } | null }>;
+  /** Why this clinician cannot take work now: the account, a lapsed licence or leave (ACCOUNT wins). */
+  unavailableReason: "ACCOUNT" | "LICENCE_EXPIRED" | "AWAY" | null;
   gap: boolean;
 }
 
