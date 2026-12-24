@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   Minus,
@@ -33,17 +34,37 @@ import { ErrorState, PageSkeleton } from "@/components/admin/shared/states";
 import { MetricCard } from "@/components/admin/shared/stat-card";
 import { RiskBadge, StatusBadge } from "@/components/admin/shared/status-badge";
 import { useAdminSession } from "@/components/admin/providers/admin-session-provider";
-import { useApiMutation } from "@/hooks/admin/use-api-mutation";
-import { useApiQuery } from "@/hooks/admin/use-api-query";
+import { describeApiError } from "@/hooks/admin/use-api-mutation";
+import { invalidateQueries, useApiQuery } from "@/hooks/admin/use-api-query";
+import { ApiError } from "@/lib/api/client";
 import { usersApi } from "@/lib/api/users";
 import {
+  ALERT_STATUS_META,
+  ALERT_TYPE_META,
+  CRISIS_STATUS_META,
   DISEASE_LABELS,
   LANGUAGE_LABELS,
   RISK_META,
+  TRIGGER_META,
   USER_STATUS_META,
 } from "@/lib/constants/status";
+import {
+  deletedToastMessage,
+  openCaseCount,
+  openCaseIds,
+  readOpenCasesConflict,
+  type OpenCases,
+} from "@/lib/open-cases";
 import { formatDate, formatDateTime, formatNumber, formatRelative, patientRef } from "@/lib/formatters";
-import type { AdminUserDetail, RiskHistoryPoint } from "@/types/admin";
+import type {
+  AdminUserDetail,
+  AlertStatus,
+  AlertType,
+  CrisisStatus,
+  RiskHistoryPoint,
+  RiskLevel,
+  TriggerType,
+} from "@/types/admin";
 import { cn } from "@/lib/utils";
 import { UserEditDialog, UserStatusDialog } from "./user-dialogs";
 
@@ -165,16 +186,182 @@ export function RiskHistoryPanel({ userId }: { userId: string }) {
   );
 }
 
-export function UserDetail({ userId }: { userId: string }) {
+type DeletedCounts = { closedCrises: number; closedAlerts: number; closedEmergencies: number };
+
+function CaseGroup({ title, count, children }: { title: string; count: number; children: ReactNode }) {
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {title} · {count}
+      </p>
+      <ul className="space-y-2">{children}</ul>
+    </div>
+  );
+}
+
+function CaseLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} target="_blank" rel="noopener noreferrer" className="text-[13px] font-medium text-primary underline-offset-4 hover:underline">
+      {label}, in a new tab
+    </Link>
+  );
+}
+
+/** The open cases a deletion will close, grouped; names of clinicians are shown, never their notes or the patient's words. */
+function OpenCasesList({ cases }: { cases: OpenCases }) {
+  return (
+    <div className="space-y-4">
+      <p className="font-medium">These open cases will be closed:</p>
+      {cases.crises.length > 0 && (
+        <CaseGroup title="Crisis events" count={cases.crises.length}>
+          {cases.crises.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center gap-2 text-[13px]">
+              <StatusBadge value={c.status as CrisisStatus} meta={CRISIS_STATUS_META} />
+              <StatusBadge value={c.triggerType as TriggerType} meta={TRIGGER_META} />
+              <RiskBadge level={c.severity as RiskLevel} />
+              <span className="text-muted-foreground">opened {formatRelative(c.createdAt)}</span>
+              <CaseLink href={`/admin/crisis-events?focus=${c.id}`} label="Open" />
+            </li>
+          ))}
+        </CaseGroup>
+      )}
+      {cases.alerts.length > 0 && (
+        <CaseGroup title="Clinical alerts" count={cases.alerts.length}>
+          {cases.alerts.map((a) => {
+            const holder = a.routedTo ? [a.routedTo.firstName, a.routedTo.lastName].filter(Boolean).join(" ") || "a clinician" : null;
+            return (
+              <li key={a.id} className="flex flex-wrap items-center gap-2 text-[13px]">
+                <StatusBadge value={a.type as AlertType} meta={ALERT_TYPE_META} />
+                <StatusBadge value={a.status as AlertStatus} meta={ALERT_STATUS_META} />
+                <RiskBadge level={a.severity as RiskLevel} />
+                <span className="text-muted-foreground">{holder ? `held by ${holder}` : "waiting for a clinician"}</span>
+                <span className="text-muted-foreground">· triggered {formatRelative(a.triggeredAt)}</span>
+                <CaseLink href={`/admin/clinical-alerts?focus=${a.id}`} label="Open" />
+              </li>
+            );
+          })}
+        </CaseGroup>
+      )}
+      {cases.emergencies.length > 0 && (
+        <CaseGroup title="Emergency cases" count={cases.emergencies.length}>
+          {cases.emergencies.map((e) => (
+            <li key={e.id} className="flex flex-wrap items-center gap-2 text-[13px]">
+              <span>{e.transferredAt ? "Transferred" : "Not yet transferred"}</span>
+              <span className="text-muted-foreground">opened {formatRelative(e.createdAt)}</span>
+              <CaseLink href="/admin/emergency" label="Open the emergency cases" />
+            </li>
+          ))}
+        </CaseGroup>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The deletion window. The open cases are read each time it opens (never from cache). Each one is confirmed by id with the
+ * reason; a case opened or closed since the read answers 409 and the lists are shown again.
+ */
+function DeleteAccountDialog({ user, onOpenChange }: { user: AdminUserDetail; onOpenChange: (open: boolean) => void }) {
   const router = useRouter();
+  const [cases, setCases] = useState<OpenCases | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<ApiError | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [pending, setPending] = useState(false);
+  const [moved, setMoved] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    setLoading(true);
+    setLoadError(null);
+    usersApi.openCases(user.id).then(
+      (data) => {
+        if (!current) return;
+        setCases(data);
+        setLoading(false);
+      },
+      (error: unknown) => {
+        if (!current) return;
+        setLoadError(error instanceof ApiError ? error : new ApiError("Open cases could not be loaded.", 0));
+        setLoading(false);
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [user.id, attempt]);
+
+  const submit = async (reason: string): Promise<boolean> => {
+    if (!cases || pending) return false;
+    setPending(true);
+    setMoved(false);
+    try {
+      const counts: DeletedCounts = await usersApi.remove(user.id, { reason, confirmedCaseIds: openCaseIds(cases) });
+      invalidateQueries("users", "dashboard", "crisis-events", "clinical-alerts", "emergency", "assignments", "psychologists", "coverage");
+      toast.success(deletedToastMessage(counts));
+      router.push("/admin/users");
+      return true;
+    } catch (error) {
+      const fresh = error instanceof ApiError && error.status === 409 ? readOpenCasesConflict(error.payload) : null;
+      if (fresh) {
+        setCases(fresh);
+        setMoved(true);
+        return false;
+      }
+      const apiError = error instanceof ApiError ? error : new ApiError("Unexpected error", 0);
+      const { title, description } = describeApiError(apiError);
+      toast.error(title, { description });
+      return false;
+    } finally {
+      setPending(false);
+    }
+  };
+
+  let content: ReactNode;
+  if (loadError) {
+    content = (
+      <div role="alert" className="space-y-3 text-sm">
+        <p>The open cases could not be loaded, so the account cannot be deleted yet. Nothing was changed.</p>
+        <Button variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+          Retry
+        </Button>
+      </div>
+    );
+  } else if (loading || !cases) {
+    content = <p className="text-sm text-muted-foreground">Checking open cases…</p>;
+  } else if (openCaseCount(cases).total === 0) {
+    content = <p className="text-sm">No open crisis, alert or emergency case.</p>;
+  } else {
+    content = <OpenCasesList cases={cases} />;
+  }
+
+  return (
+    <ConfirmDialog
+      open
+      onOpenChange={onOpenChange}
+      title={`Delete ${patientRef(user.patientNumber)}?`}
+      description="The account is soft-deleted: it disappears from lists and the patient can no longer use it. This is recorded in the audit log."
+      confirmLabel="Delete account"
+      destructive
+      reason={{ label: "Reason for deletion and for closing the open cases", maxLength: 300 }}
+      confirmDisabled={loading || !!loadError || !cases || pending}
+      isPending={pending}
+      onConfirm={submit}
+    >
+      {moved && (
+        <p role="alert" className="text-sm text-destructive">
+          The open cases changed since you opened this window. Review them before deleting.
+        </p>
+      )}
+      {content}
+    </ConfirmDialog>
+  );
+}
+
+export function UserDetail({ userId }: { userId: string }) {
   const { can } = useAdminSession();
   const q = useApiQuery(["users", "detail", userId], () => usersApi.get(userId));
   const [dialog, setDialog] = useState<"status" | "edit" | "delete" | null>(null);
-  const remove = useApiMutation(() => usersApi.remove(userId), {
-    invalidate: ["users", "dashboard"],
-    successMessage: "Account deleted (soft delete)",
-    onSuccess: () => router.push("/admin/users"),
-  });
 
   if (q.error && !q.data) {
     return (
@@ -296,16 +483,7 @@ export function UserDetail({ userId }: { userId: string }) {
 
       {dialog === "status" && <UserStatusDialog user={user} open onOpenChange={(o) => !o && setDialog(null)} />}
       {dialog === "edit" && <UserEditDialog user={user} open onOpenChange={(o) => !o && setDialog(null)} />}
-      <ConfirmDialog
-        open={dialog === "delete"}
-        onOpenChange={(o) => !o && setDialog(null)}
-        title={`Delete ${patientRef(user.patientNumber)}?`}
-        description="The account is soft-deleted: it disappears from lists and the patient can no longer use it. This is recorded in the audit log."
-        confirmLabel="Delete account"
-        destructive
-        isPending={remove.isPending}
-        onConfirm={async () => !!(await remove.mutate(undefined))}
-      />
+      {dialog === "delete" && <DeleteAccountDialog user={user} onOpenChange={(o) => !o && setDialog(null)} />}
     </div>
   );
 }

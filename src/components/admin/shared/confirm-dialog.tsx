@@ -26,6 +26,7 @@ export function ConfirmDialog({
   confirmLabel = "Confirm",
   destructive,
   reason,
+  confirmDisabled,
   onConfirm,
   isPending,
   children,
@@ -37,6 +38,8 @@ export function ConfirmDialog({
   confirmLabel?: string;
   destructive?: boolean;
   reason?: { label: string; placeholder?: string; maxLength?: number; required?: boolean };
+  /** Holds the confirmation back (for example while the data it confirms is still loading). */
+  confirmDisabled?: boolean;
   onConfirm: (reason: string) => Promise<boolean | void> | boolean | void;
   isPending?: boolean;
   children?: ReactNode;
@@ -53,7 +56,7 @@ export function ConfirmDialog({
   };
 
   const submit = async () => {
-    if (reasonMissing || tooLong) return;
+    if (reasonMissing || tooLong || confirmDisabled) return;
     const ok = await onConfirm(trimmed);
     if (ok !== false) {
       setValue("");
@@ -99,7 +102,7 @@ export function ConfirmDialog({
             variant={destructive ? "destructive" : "default"}
             onClick={submit}
             loading={isPending}
-            disabled={reasonMissing || tooLong}
+            disabled={reasonMissing || tooLong || confirmDisabled}
           >
             {confirmLabel}
           </Button>

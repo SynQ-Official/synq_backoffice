@@ -1,4 +1,5 @@
 import { api } from "./client";
+import type { OpenCases } from "../open-cases";
 import type {
   AdminUser,
   AdminUserDetail,
@@ -37,7 +38,10 @@ export const usersApi = {
   list: (filters: UserFilters) => api.get<Paginated<AdminUser>>("/users", { ...filters }),
   get: (id: string) => api.get<AdminUserDetail>(`/users/${id}`),
   update: (id: string, input: UserUpdateInput) => api.patch<AdminUser>(`/users/${id}`, input),
-  remove: (id: string) => api.delete<{ id: string; deletedAt: string }>(`/users/${id}`),
+  /** Never cached: the administrator reviews the open cases as they stand when the deletion window opens. */
+  openCases: (id: string) => api.get<OpenCases>(`/users/${id}/open-cases`),
+  remove: (id: string, input: { reason: string; confirmedCaseIds: string[] }) =>
+    api.delete<{ id: string; deletedAt: string; closedCrises: number; closedAlerts: number; closedEmergencies: number }>(`/users/${id}`, input),
   updateStatus: (id: string, input: { status: UserStatus; reason: string }) =>
     api.patch<{ id: string; status: UserStatus }>(`/users/${id}/status`, input),
   riskHistory: (id: string) => api.get<RiskHistoryPoint[]>(`/users/${id}/risk-history`),
