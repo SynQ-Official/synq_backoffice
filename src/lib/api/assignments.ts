@@ -6,6 +6,7 @@ import type {
   PsychologistDetail,
   PsychologistStatusResult,
   PsychologistUpdateInput,
+  PsychologistUpdateResult,
   PageQuery,
   Paginated,
   PatientAssignment,
@@ -41,5 +42,5 @@ export const psychologistsApi = {
   get: (id: string) => api.get<PsychologistDetail>(`/psychologists/${id}`),
   setStatus: (id: string, status: PsychologistStatus, reason: string) =>
     api.patch<PsychologistStatusResult>(`/psychologists/${id}/status`, { status, reason }),
-  update: (id: string, input: PsychologistUpdateInput) => api.patch<PsychologistUpdateInput>(`/psychologists/${id}`, input),
+  update: (id: string, input: PsychologistUpdateInput) => api.patch<PsychologistUpdateResult>(`/psychologists/${id}`, input),
 };

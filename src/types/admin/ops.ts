@@ -70,6 +70,16 @@ export interface PsychologistUpdateInput {
   isClinicAdmin?: boolean;
 }
 
+/** A clinician update's answer. The two counts come only when the role left the clinical roles (patients handed over). */
+export interface PsychologistUpdateResult {
+  id: string;
+  clinicId: string | null;
+  clinicalRole: ClinicianRole;
+  isClinicAdmin: boolean;
+  primariesHandedOver?: number;
+  patientsWithoutPrimary?: number;
+}
+
 /* ----------------------------------------------------------------- Coverage */
 
 export const COVERAGE_TYPES = ["ON_CALL", "LEAVE_COVER"] as const;

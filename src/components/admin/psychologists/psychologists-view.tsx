@@ -18,16 +18,18 @@ import { PageHeader } from "@/components/admin/shared/page-header";
 import { Can } from "@/components/admin/shared/permission";
 import { ErrorState } from "@/components/admin/shared/states";
 import { StatCard, StatGrid } from "@/components/admin/shared/stat-card";
-import { StatusBadge } from "@/components/admin/shared/status-badge";
+import { RiskBadge, StatusBadge } from "@/components/admin/shared/status-badge";
 import { useApiMutation } from "@/hooks/admin/use-api-mutation";
 import { useApiQuery } from "@/hooks/admin/use-api-query";
 import { useListState } from "@/hooks/admin/use-list-state";
 import { psychologistsApi, type DirectoryFilters } from "@/lib/api/assignments";
 import { clinicsApi } from "@/lib/api/operations";
-import { CLINICIAN_ROLE_LABELS, LICENSE_STATUS_META, PSYCHOLOGIST_STATUS_META } from "@/lib/constants/status";
+import { isClinicalRole } from "@/lib/clinical-roles";
+import { ALERT_TYPE_META, CLINICIAN_ROLE_LABELS, LICENSE_STATUS_META, PSYCHOLOGIST_STATUS_META } from "@/lib/constants/status";
 import { formatDate, formatDateTime, formatNumber, formatRelative, humanize } from "@/lib/formatters";
+import { openAlertsOf, roleChangeToast } from "@/lib/role-change";
 import { cn } from "@/lib/utils";
-import { PSYCHOLOGIST_STATUSES, type ClinicianRole, type PsychologistDetail, type PsychologistDirectoryEntry, type PsychologistStatus } from "@/types/admin";
+import { PSYCHOLOGIST_STATUSES, type AlertType, type ClinicianRole, type PsychologistDetail, type PsychologistDirectoryEntry, type PsychologistStatus, type RiskLevel } from "@/types/admin";
 
 const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`.trim() || "Unnamed clinician";
 const ROLES = Object.keys(CLINICIAN_ROLE_LABELS) as ClinicianRole[];
@@ -55,10 +57,17 @@ function EditDialog({ p, onClose }: { p: PsychologistDetail; onClose: () => void
         clinicalRole: role,
         isClinicAdmin: clinicId === "none" ? false : isClinicAdmin,
       }),
-    { invalidate: ["psychologists", "assignments", "coverage"], successMessage: "Clinician updated", onSuccess: onClose },
+    { invalidate: ["psychologists", "assignments", "coverage"], successMessage: (result) => roleChangeToast(result), onSuccess: onClose },
   );
+  // A role that cannot be left while alerts are open: the alerts are listed, each to reassign first.
+  const blocked = m.error?.code === "OPEN_ALERTS" ? openAlertsOf(m.error.payload) : null;
+  const showBlocked = !!blocked && blocked.total > 0;
+  const chooseRole = (value: string) => {
+    setRole(value as ClinicianRole);
+    m.reset();
+  };
   return (
-    <FormDialog error={m.error} open onOpenChange={(o) => !o && onClose()} title={`Edit ${fullName(p)}`} description="Clinic and role decide who sees whose on-call rota and which clinical actions are allowed." isPending={m.isPending} onSubmit={() => void m.mutate(undefined)}>
+    <FormDialog error={showBlocked ? null : m.error} open onOpenChange={(o) => !o && onClose()} title={`Edit ${fullName(p)}`} description="Clinic and role decide who sees whose on-call rota and which clinical actions are allowed." isPending={m.isPending} onSubmit={() => void m.mutate(undefined)}>
       <Field label="Clinic" htmlFor="ps-clinic" hint="Cover and on-call rotas are shared inside a clinic.">
         <Select value={clinicId} onValueChange={setClinicId}>
           <SelectTrigger id="ps-clinic"><SelectValue placeholder="No clinic" /></SelectTrigger>
@@ -68,8 +77,12 @@ function EditDialog({ p, onClose }: { p: PsychologistDetail; onClose: () => void
           </SelectContent>
         </Select>
       </Field>
-      <Field label="Clinical role" htmlFor="ps-role">
-        <Select value={role} onValueChange={(v) => setRole(v as ClinicianRole)}>
+      <Field
+        label="Clinical role"
+        htmlFor="ps-role"
+        hint={role === "CARE_COORDINATOR" && isClinicalRole(p.clinicalRole) ? "A care coordinator cannot follow patients or receive alerts. Patients they lead pass to another active clinician; if there is none, administrators are notified." : undefined}
+      >
+        <Select value={role} onValueChange={chooseRole}>
           <SelectTrigger id="ps-role"><SelectValue /></SelectTrigger>
           <SelectContent>{ROLES.map((r) => <SelectItem key={r} value={r}>{CLINICIAN_ROLE_LABELS[r]}</SelectItem>)}</SelectContent>
         </Select>
@@ -78,6 +91,23 @@ function EditDialog({ p, onClose }: { p: PsychologistDetail; onClose: () => void
         <input type="checkbox" className="size-4 accent-primary" checked={clinicId !== "none" && isClinicAdmin} disabled={clinicId === "none"} onChange={(e) => setClinicAdmin(e.target.checked)} />
         Clinic lead (can book cover for colleagues in the clinic)
       </label>
+      {blocked && showBlocked && (
+        <div role="alert" className="rounded-lg border border-destructive-border bg-destructive-soft p-3 text-[13px]">
+          <p className="font-medium">{blocked.total} open alert(s) must be reassigned or resolved first:</p>
+          <ul className="mt-2 grid gap-1.5">
+            {blocked.alerts.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-mono text-xs">{a.patientCode}</span>
+                <span>{ALERT_TYPE_META[a.type as AlertType]?.label ?? humanize(a.type)}</span>
+                <RiskBadge level={a.severity as RiskLevel} />
+                <span className="text-xs text-muted-foreground">{formatRelative(a.triggeredAt)}</span>
+                <Link href={`/admin/clinical-alerts?focus=${a.id}`} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">Open alert</Link>
+              </li>
+            ))}
+          </ul>
+          {blocked.total > blocked.alerts.length && <p className="mt-2 text-xs text-muted-foreground">and {blocked.total - blocked.alerts.length} more</p>}
+        </div>
+      )}
     </FormDialog>
   );
 }
