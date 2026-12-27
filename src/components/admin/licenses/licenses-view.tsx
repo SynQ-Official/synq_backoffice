@@ -176,9 +176,12 @@ export function LicensesView({ focus }: { focus?: string }) {
   // Deep link (e.g. from a notification or the clinician profile): open the verification for that clinician.
   const focused = useApiQuery(["psychologists", "licenses", "focus", focus], () => psychologistsApi.get(focus!), { enabled: !!focus });
   const focusedEntry = focused.data;
-  useEffect(() => {
-    if (focusedEntry) setVerifying(focusedEntry);
-  }, [focusedEntry]);
+  // Adjusted during render (not in an effect): a new deep-linked clinician opens its verification once.
+  const [openedFocus, setOpenedFocus] = useState<Target | undefined>(undefined);
+  if (focusedEntry && focusedEntry !== openedFocus) {
+    setOpenedFocus(focusedEntry);
+    setVerifying(focusedEntry);
+  }
 
   const reject = useApiMutation((reason: string) => licensesApi.reject(rejecting!.id, reason), {
     invalidate: ["psychologists", "clinics", "clinical-alerts"],
