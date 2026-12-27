@@ -39,8 +39,10 @@ type Params = { params: Promise<{ action: string }> };
 const json = (body: unknown, status = 200) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
+/** The public sign-in page shows this: the API's address stays in the server log. */
 function unreachable() {
-  return json({ message: `Cannot reach the SynQ API at ${API_BASE}.` }, 502);
+  console.error(`Cannot reach the SynQ API at ${API_BASE}.`);
+  return json({ message: "The SynQ service cannot be reached right now. Try again in a moment." }, 502);
 }
 
 /** A session that could not be renewed in time: 503 with a code, and the cookies stay (the admin can retry). */
@@ -67,9 +69,7 @@ async function readBody<T>(req: NextRequest): Promise<Partial<T>> {
 
 function authFailure(res: Response, payload: unknown, fallback: string) {
   if (res.status === 429) return json({ message: "Too many attempts. Please wait a few minutes and try again." }, 429);
-  if (res.status === 502 || res.status === 503 || res.status === 504) {
-    return json({ message: `Cannot reach the SynQ API at ${API_BASE}.` }, 502);
-  }
+  if (res.status === 502 || res.status === 503 || res.status === 504) return unreachable();
   return json({ message: errorMessage(payload, fallback) }, res.status);
 }
 

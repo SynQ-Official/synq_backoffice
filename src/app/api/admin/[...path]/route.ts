@@ -50,8 +50,9 @@ async function proxy(req: NextRequest, { params }: Params) {
         { status: 503 },
       );
     }
+    console.error(`Cannot reach the SynQ API at ${API_BASE}.`);
     return NextResponse.json(
-      { success: false, statusCode: 502, message: `Cannot reach the SynQ API at ${API_BASE}.` },
+      { success: false, statusCode: 502, message: "The SynQ service cannot be reached right now. Try again in a moment." },
       { status: 502 },
     );
   }

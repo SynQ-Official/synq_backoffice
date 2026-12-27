@@ -20,7 +20,8 @@ export async function POST() {
       }),
     );
   } catch {
-    return NextResponse.json({ success: false, statusCode: 502, message: `Cannot reach the SynQ API at ${API_BASE}.` }, { status: 502 });
+    console.error(`Cannot reach the SynQ API at ${API_BASE}.`);
+    return NextResponse.json({ success: false, statusCode: 502, message: "The SynQ service cannot be reached right now. Try again in a moment." }, { status: 502 });
   }
   if (!res) {
     return NextResponse.json({ success: false, statusCode: 401, message: "Your session expired. Please sign in again." }, { status: 401 });
