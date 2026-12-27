@@ -89,7 +89,7 @@ export function AuthBrandPanel() {
       <div className="relative flex items-center justify-between gap-4 text-xs text-auth-panel-muted">
         <span>Restricted system · authorised staff only</span>
         <span className="flex gap-1.5">
-          {["RGPD", "2FA", "Audit"].map((chip) => (
+          {["2FA", "Audit"].map((chip) => (
             <span key={chip} className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 font-medium">
               {chip}
             </span>
