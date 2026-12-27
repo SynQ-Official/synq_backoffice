@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, TrendingDown, TrendingUp } from "lucide-re
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThresholdMeter } from "@/components/admin/analytics/threshold-meter";
+import { ClinicalRulesSection } from "@/components/admin/analytics/clinical-rules-section";
 import { BreakdownBarChart } from "@/components/admin/charts/breakdown-bar-chart";
 import { ChartCard } from "@/components/admin/charts/chart-card";
 import { CATEGORICAL } from "@/components/admin/charts/chart-theme";
@@ -135,6 +136,10 @@ export default function DetectionQualityPage() {
         <div className="space-y-4 border-t pt-8">
           <SectionHeader title="False positives" description="Crisis events closed as false alerts, and which detection channels produce them." />
           <FalsePositivesSection />
+        </div>
+        <div className="space-y-4 border-t pt-8">
+          <SectionHeader title="Alert rules" description="Mood and sleep limits the platform applies today. None has been validated by a psychiatrist." />
+          <ClinicalRulesSection />
         </div>
       </div>
     </RequirePermission>
