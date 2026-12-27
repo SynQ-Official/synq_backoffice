@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ApiError } from "@/lib/api/client";
+import { refusalFor } from "@/lib/admin-refusals";
 import { invalidateQueries } from "./use-api-query";
 
 interface MutationOptions<TVars, TResult> {
@@ -27,6 +28,8 @@ export function describeApiError(error: ApiError): { title: string; description?
   if (error.outcomeUnknown) {
     return { title: "Result not confirmed", description: "The change may or may not have been saved. Check the list before trying again." };
   }
+  const refusal = refusalFor(error.code, error.payload);
+  if (refusal) return refusal;
   if (error.status === 400 && error.fieldErrors.length > 0) return { title: "Nothing was saved", description: "Check the marked fields and try again." };
   if (error.isConflict) return { title: "Action no longer possible", description: error.message };
   if (error.isForbidden) return { title: "Not permitted", description: error.message };

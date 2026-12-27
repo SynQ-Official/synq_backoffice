@@ -270,10 +270,16 @@ function DeleteAccountDialog({ user, onOpenChange }: { user: AdminUserDetail; on
   const [pending, setPending] = useState(false);
   const [moved, setMoved] = useState(false);
 
-  useEffect(() => {
-    let current = true;
+  // A new user or a retry starts a new read: adjusted during render, not in the effect below.
+  const [requested, setRequested] = useState({ id: user.id, attempt: 0 });
+  if (requested.id !== user.id || requested.attempt !== attempt) {
+    setRequested({ id: user.id, attempt });
     setLoading(true);
     setLoadError(null);
+  }
+
+  useEffect(() => {
+    let current = true;
     usersApi.openCases(user.id).then(
       (data) => {
         if (!current) return;
