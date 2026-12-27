@@ -38,7 +38,7 @@ interface Draft {
   reviewResponseHours: string;
 }
 
-const EMPTY: Draft = { name: "", country: "", timezone: "Europe/Paris", emergencyNumber: "", crisisResponseMinutes: "", alertResponseHours: "", reviewResponseHours: "" };
+const EMPTY: Draft = { name: "", country: "TN", timezone: "Africa/Tunis", emergencyNumber: "", crisisResponseMinutes: "", alertResponseHours: "", reviewResponseHours: "" };
 
 function ClinicFormDialog({
   clinic,
@@ -55,7 +55,7 @@ function ClinicFormDialog({
     clinic
       ? {
           name: clinic.name,
-          country: clinic.country,
+          country: "TN",
           timezone: clinic.timezone,
           emergencyNumber: clinic.emergencyNumber ?? "",
           crisisResponseMinutes: clinic.crisisResponseMinutes?.toString() ?? "",
@@ -126,7 +126,7 @@ function ClinicFormDialog({
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Country" htmlFor="clinic-country" error={countryError}>
-          <Input id="clinic-country" value={draft.country} maxLength={COUNTRY_MAX} onChange={(e) => set("country", e.target.value)} placeholder="e.g. United Arab Emirates" />
+          <Input id="clinic-country" value="Tunisia (TN)" readOnly />
         </Field>
         <Field label="Timezone" htmlFor="clinic-timezone" error={timezoneError} hint={editing ? "IANA name, e.g. Asia/Dubai" : "IANA name, e.g. Asia/Dubai. Empty = UTC"}>
           <Input id="clinic-timezone" value={draft.timezone} maxLength={TIMEZONE_MAX} onChange={(e) => set("timezone", e.target.value)} />
