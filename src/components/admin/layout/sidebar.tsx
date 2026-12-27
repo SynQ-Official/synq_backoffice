@@ -9,6 +9,8 @@ import { useAdminSession } from "@/components/admin/providers/admin-session-prov
 import { useQueueBadges } from "@/hooks/admin/use-queue-counts";
 import type { CounterOutcome } from "@/lib/counters";
 import { NAVIGATION, type NavGroup } from "@/lib/constants/navigation";
+import { useParentSpaceEnabled } from "@/components/admin/layout/parent-space-context";
+import { PARENT_SPACE_HREFS } from "@/lib/parent-space";
 import { cn } from "@/lib/utils";
 
 export function BrandMark({ collapsed }: { collapsed?: boolean }) {
@@ -31,9 +33,10 @@ export function BrandMark({ collapsed }: { collapsed?: boolean }) {
 
 export function useVisibleNavigation(): NavGroup[] {
   const { can } = useAdminSession();
+  const parentSpace = useParentSpaceEnabled();
   return NAVIGATION.map((group) => ({
     ...group,
-    items: group.items.filter((item) => item.permissions.some((p) => can(p))),
+    items: group.items.filter((item) => item.permissions.some((p) => can(p)) && (parentSpace || !PARENT_SPACE_HREFS.includes(item.href))),
   })).filter((group) => group.items.length > 0);
 }
 
