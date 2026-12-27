@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AlertTriangle, CalendarClock, Clock, Pencil, ShieldAlert, ShieldCheck, UserCog, UserRoundCheck, Users } from "lucide-react";
+import { AlertTriangle, CalendarClock, Clock, Mail, Pencil, Plus, ShieldAlert, ShieldCheck, UserCog, UserRoundCheck, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -14,6 +14,7 @@ import { DataTable, Pagination, type Column } from "@/components/admin/shared/da
 import { DetailDrawer, DetailRow, DetailSection } from "@/components/admin/shared/detail";
 import { FilterBar, SearchInput, SelectFilter, optionsFrom } from "@/components/admin/shared/filters";
 import { Field, FormDialog } from "@/components/admin/shared/form-dialog";
+import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/admin/shared/page-header";
 import { Can } from "@/components/admin/shared/permission";
 import { ErrorState } from "@/components/admin/shared/states";
@@ -25,6 +26,9 @@ import { useListState } from "@/hooks/admin/use-list-state";
 import { psychologistsApi, type DirectoryFilters } from "@/lib/api/assignments";
 import { clinicsApi } from "@/lib/api/operations";
 import { isClinicalRole } from "@/lib/clinical-roles";
+import { clinicianPayload, CLINICIAN_LANGUAGES, type ClinicianCreateInput, type ClinicianDraft, type ClinicianField } from "@/lib/clinician-form";
+import { checkPhone } from "@/lib/phone";
+import { errorFor, fieldMessage } from "@/lib/field-errors";
 import { ALERT_TYPE_META, CLINICIAN_ROLE_LABELS, LICENSE_STATUS_META, PSYCHOLOGIST_STATUS_META } from "@/lib/constants/status";
 import { formatDate, formatDateTime, formatNumber, formatRelative, humanize } from "@/lib/formatters";
 import { openAlertsOf, roleChangeToast } from "@/lib/role-change";
@@ -42,6 +46,75 @@ function Tile({ label, value, hint, tone }: { label: string; value: string | num
       <p className="mt-0.5 text-lg font-semibold tabular-nums">{value}</p>
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
+  );
+}
+
+const EMPTY_CLINICIAN: ClinicianDraft = { email: "", firstName: "", lastName: "", clinicalRole: "PSYCHOLOGIST", clinicId: "", licenseNumber: "", language: "EN", phone: "" };
+
+/** Admin creates a clinician: the API e-mails a link to choose a password. Field errors show on their field. */
+function CreateClinicianDialog({ onClose }: { onClose: () => void }) {
+  const clinics = useApiQuery(["clinics", "list"], () => clinicsApi.list());
+  const [draft, setDraft] = useState<ClinicianDraft>(EMPTY_CLINICIAN);
+  const [showErrors, setShowErrors] = useState(false);
+  const check = clinicianPayload(draft, (raw) => checkPhone(raw, "contact").ok);
+  const m = useApiMutation(
+    (input: ClinicianCreateInput) => psychologistsApi.create(input),
+    { invalidate: ["psychologists", "assignments", "coverage"], successMessage: (result) => (result.invite === "SENT" ? "Clinician created. The activation link was sent." : "Clinician created, but the e-mail did NOT leave. Use Send the link again."), onSuccess: onClose },
+  );
+  const set = <K extends keyof ClinicianDraft>(key: K, value: ClinicianDraft[K]) => {
+    m.reset();
+    setDraft((d) => ({ ...d, [key]: value }));
+  };
+  // The API's refusal for a field, shown until that field is edited.
+  const refusal = (field: ClinicianField) => {
+    const e = m.error ? errorFor(m.error.fieldErrors, field) : undefined;
+    return e ? fieldMessage(e.code) : undefined;
+  };
+  const shown = (field: ClinicianField) => (showErrors && !check.ok ? check.errors[field] : undefined) ?? refusal(field);
+  const submit = () => {
+    if (!check.ok) { setShowErrors(true); return; }
+    void m.mutate(check.input);
+  };
+  return (
+    <FormDialog error={m.error} open onOpenChange={(o) => !o && onClose()} title="New clinician" description="The clinician receives a link by email to choose their own password. No password is shown or set here." submitLabel="Create clinician" isPending={m.isPending} onSubmit={submit}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="First name" htmlFor="cl-first" error={shown("firstName")}><Input id="cl-first" value={draft.firstName} onChange={(e) => set("firstName", e.target.value)} /></Field>
+        <Field label="Last name" htmlFor="cl-last" error={shown("lastName")}><Input id="cl-last" value={draft.lastName} onChange={(e) => set("lastName", e.target.value)} /></Field>
+      </div>
+      <Field label="Email" htmlFor="cl-email" error={shown("email")}><Input id="cl-email" type="email" inputMode="email" autoComplete="off" value={draft.email} onChange={(e) => set("email", e.target.value)} /></Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Clinic" htmlFor="cl-clinic" error={shown("clinicId")}>
+          <Select value={draft.clinicId || undefined} onValueChange={(v) => set("clinicId", v)}>
+            <SelectTrigger id="cl-clinic"><SelectValue placeholder="Choose a clinic" /></SelectTrigger>
+            <SelectContent>{clinics.data?.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+          </Select>
+        </Field>
+        <Field label="Clinical role" htmlFor="cl-role" error={shown("clinicalRole")}>
+          <Select value={draft.clinicalRole} onValueChange={(v) => set("clinicalRole", v)}>
+            <SelectTrigger id="cl-role"><SelectValue /></SelectTrigger>
+            <SelectContent>{ROLES.map((r) => <SelectItem key={r} value={r}>{CLINICIAN_ROLE_LABELS[r]}</SelectItem>)}</SelectContent>
+          </Select>
+        </Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Licence number" htmlFor="cl-licence" error={shown("licenseNumber")} hint="Optional."><Input id="cl-licence" value={draft.licenseNumber} onChange={(e) => set("licenseNumber", e.target.value)} /></Field>
+        <Field label="Language" htmlFor="cl-language" error={shown("language")}>
+          <Select value={draft.language} onValueChange={(v) => set("language", v)}>
+            <SelectTrigger id="cl-language"><SelectValue /></SelectTrigger>
+            <SelectContent>{CLINICIAN_LANGUAGES.map((l) => <SelectItem key={l} value={l}>{l === "EN" ? "English" : "Arabic"}</SelectItem>)}</SelectContent>
+          </Select>
+        </Field>
+      </div>
+      <Field label="Phone" htmlFor="cl-phone" error={shown("phoneNumber")} hint="Optional. International format, e.g. +971 50 123 4567."><Input id="cl-phone" type="tel" inputMode="tel" value={draft.phone} onChange={(e) => set("phone", e.target.value)} /></Field>
+    </FormDialog>
+  );
+}
+
+/** Sends the set-password link again to a clinician. */
+function ResendLinkButton({ id }: { id: string }) {
+  const m = useApiMutation(() => psychologistsApi.invite(id), { successMessage: (result) => (result.invite === "SENT" ? "Link sent again." : "The e-mail did NOT leave. Check the address and the mail service, then try again.") });
+  return (
+    <Button variant="outline" size="sm" disabled={m.isPending} onClick={() => void m.mutate(undefined)}><Mail /> Send the link again</Button>
   );
 }
 
@@ -123,7 +196,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
     successMessage: (r) =>
       r.status === "ACTIVE"
         ? "Clinician reactivated"
-        : `Clinician ${r.status.toLowerCase()} · ${r.affectedPatients} active patient${r.affectedPatients === 1 ? "" : "s"}${r.closedRequests ? `, ${r.closedRequests} open request${r.closedRequests === 1 ? "" : "s"} closed` : ""}${r.uncovered ? " · NO COVER" : ""}`,
+        : `Clinician ${r.status.toLowerCase()} · ${r.affectedPatients} active patient${r.affectedPatients === 1 ? "" : "s"}${r.closedRequests ? `, ${r.closedRequests} open request${r.closedRequests === 1 ? "" : "s"} closed` : ""}${r.uncovered ? " · NO COVER" : ""}${r.rerouted ? ` · ${r.rerouted} alert${r.rerouted === 1 ? "" : "s"} rerouted` : ""}${r.withoutRecipient ? ` · ${r.withoutRecipient} alert${r.withoutRecipient === 1 ? "" : "s"} WITHOUT recipient` : ""}`,
   });
 
   const wait = p?.caseload.oldestRequestWaitingHours ?? null;
@@ -140,6 +213,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
           p && (
             <Can permission="psychologists.manage">
               <Button variant="outline" size="sm" onClick={() => setEditing(true)}><Pencil /> Edit</Button>
+              <ResendLinkButton id={p.id} />
               {p.status === "ACTIVE" && <Button variant="outline" size="sm" onClick={() => setAction("SUSPENDED")}><ShieldAlert /> Suspend</Button>}
               {p.status === "ACTIVE" && <Button variant="destructive" size="sm" onClick={() => setAction("DEACTIVATED")}>Deactivate</Button>}
               {(p.status === "SUSPENDED" || p.status === "DEACTIVATED") && <Button size="sm" onClick={() => setAction("ACTIVE")}><ShieldCheck /> Reactivate</Button>}
@@ -269,6 +343,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 export function PsychologistsView({ focus }: { focus?: string }) {
+  const [creating, setCreating] = useState(false);
   const list = useListState<DirectoryFilters>({ status: undefined, search: "" }, 20, { id: "psychologists-page", urlKeys: ["status", "search"] });
   const [openId, setOpenId] = useState<string | null>(focus ?? null);
   const q = useApiQuery(["psychologists", "list", list.params], () => psychologistsApi.directory(list.params), { keepPrevious: true });
@@ -309,7 +384,11 @@ export function PsychologistsView({ focus }: { focus?: string }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Psychologists" description="Every clinician on the platform: who they are, how loaded they are, whether they answer. Open one to manage status, clinic and role." />
+      <PageHeader
+        title="Psychologists"
+        description="Every clinician on the platform: who they are, how loaded they are, whether they answer. Open one to manage status, clinic and role."
+        actions={<Can permission="psychologists.manage"><Button size="sm" onClick={() => setCreating(true)}><Plus /> New clinician</Button></Can>}
+      />
       <StatGrid>
         <StatCard label="Clinicians" icon={UserCog} loading={all.isLoading} error={all.error} onRetry={all.refetch} value={formatNumber(all.data?.total ?? 0)} hint="All accounts" />
         <StatCard label="Active" icon={Users} loading={all.isLoading} error={all.error} onRetry={all.refetch} value={formatNumber(rows.filter((r) => r.status === "ACTIVE").length)} hint="Can receive patients" emphasis="success" />
@@ -336,6 +415,7 @@ export function PsychologistsView({ focus }: { focus?: string }) {
         {q.data && <Pagination page={q.data.page} totalPages={q.data.totalPages} total={q.data.total} limit={q.data.limit} onPageChange={list.setPage} isFetching={q.isFetching} />}
       </Card>
       {openId && <Detail id={openId} onClose={() => setOpenId(null)} />}
+      {creating && <CreateClinicianDialog onClose={() => setCreating(false)} />}
     </div>
   );
 }
