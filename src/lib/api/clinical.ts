@@ -1,4 +1,5 @@
 import { api } from "./client";
+import type { EmergencyNumbersResult } from "@/types/admin/emergency";
 import type {
   AlertsSummary,
   AlertStatus,
@@ -41,6 +42,8 @@ export interface AlertFilters extends PageQuery {
 }
 
 export const crisisApi = {
+  /** Countries and whether each has an emergency number; `meta.missing` lists the ones without. */
+  emergencyNumbers: () => api.get<EmergencyNumbersResult>("/crisis/emergency-numbers"),
   list: (filters: CrisisFilters) => api.get<Paginated<CrisisEvent>>("/crisis-events", { ...filters }),
   get: (id: string) => api.get<CrisisEventDetail>(`/crisis-events/${id}`),
   take: (id: string) => api.patch<CrisisEvent>(`/crisis-events/${id}/taken`),

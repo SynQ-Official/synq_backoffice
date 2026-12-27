@@ -95,6 +95,7 @@ export const ALERT_TYPE_META: Record<AlertType, StatusMeta> = {
   CHECKIN_GAP: { label: "Check-in gap", tone: "warning" },
   CRISIS: { label: "Crisis", tone: "danger" },
   MANUAL: { label: "Manual", tone: "neutral" },
+  SAFETY_REVIEW: { label: "Text to review", tone: "danger" },
 };
 
 export const ALERT_RESOLUTION_META: Record<AlertResolution, StatusMeta> = {

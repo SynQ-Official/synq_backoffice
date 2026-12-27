@@ -392,6 +392,12 @@ export interface Clinic {
   country: string;
   timezone: string;
   emergencyNumber: string | null;
+  /** null = technical default (15 min). Not validated. */
+  crisisResponseMinutes: number | null;
+  /** null = technical default (72 h). Not validated. */
+  alertResponseHours: number | null;
+  /** Texts to review; null = technical default (24 h). Not validated. */
+  reviewResponseHours: number | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -404,6 +410,12 @@ export interface ClinicInput {
   timezone?: string;
   /** null clears the stored number (update only). */
   emergencyNumber?: string | null;
+  /** null restores the technical default (update only). */
+  crisisResponseMinutes?: number | null;
+  /** null restores the technical default (update only). */
+  alertResponseHours?: number | null;
+  /** null restores the technical default (update only). */
+  reviewResponseHours?: number | null;
 }
 
 export interface LicenseVerifyInput {
@@ -497,3 +509,5 @@ export interface ClinicAccessRequest {
   language: "EN" | "AR";
   createdAt: string;
 }
+
+export interface ClinicalRule { key: string; label: string; condition: string; usedFor: string; active: boolean; validated: boolean }

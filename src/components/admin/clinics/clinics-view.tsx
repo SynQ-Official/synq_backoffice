@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, Clock, Globe2, PencilLine, Phone, Plus, Stethoscope, Trash2, Users } from "lucide-react";
+import { Building2, Clock, Globe2, PencilLine, Phone, Plus, ShieldAlert, ShieldCheck, Stethoscope, Trash2, Users } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -32,9 +33,12 @@ interface Draft {
   country: string;
   timezone: string;
   emergencyNumber: string;
+  crisisResponseMinutes: string;
+  alertResponseHours: string;
+  reviewResponseHours: string;
 }
 
-const EMPTY: Draft = { name: "", country: "", timezone: "Europe/Paris", emergencyNumber: "" };
+const EMPTY: Draft = { name: "", country: "", timezone: "Europe/Paris", emergencyNumber: "", crisisResponseMinutes: "", alertResponseHours: "", reviewResponseHours: "" };
 
 function ClinicFormDialog({
   clinic,
@@ -49,7 +53,15 @@ function ClinicFormDialog({
   // Mounted with a key per clinic so the draft always starts from the right record.
   const [draft, setDraft] = useState<Draft>(() =>
     clinic
-      ? { name: clinic.name, country: clinic.country, timezone: clinic.timezone, emergencyNumber: clinic.emergencyNumber ?? "" }
+      ? {
+          name: clinic.name,
+          country: clinic.country,
+          timezone: clinic.timezone,
+          emergencyNumber: clinic.emergencyNumber ?? "",
+          crisisResponseMinutes: clinic.crisisResponseMinutes?.toString() ?? "",
+          alertResponseHours: clinic.alertResponseHours?.toString() ?? "",
+          reviewResponseHours: clinic.reviewResponseHours?.toString() ?? "",
+        }
       : EMPTY,
   );
 
@@ -87,6 +99,8 @@ function ClinicFormDialog({
   const phone = draft.emergencyNumber.trim() ? checkPhone(draft.emergencyNumber, "emergency") : null;
   const phoneError = phone && !phone.ok ? fieldMessage(phone.code) : refused("emergencyNumber");
   const payload = clinicPayload({ ...draft, emergencyNumber: phone?.ok ? phone.phone : "" }, editing);
+  // A delay the form cannot read is named in the payload's own message; the API's refusal is shown on its field.
+  const delayError = (field: "crisisResponseMinutes" | "alertResponseHours" | "reviewResponseHours") =>(!payload.ok && payload.field === field ? payload.message : refused(field));
   const valid = !nameError && !countryError && !timezoneError && !phoneError && payload.ok;
 
   const submit = () => {
@@ -121,6 +135,24 @@ function ClinicFormDialog({
       <Field label="Emergency number" htmlFor="clinic-emergency" error={phoneError} hint="Optional. International format (+971…) or a short code (999).">
         <Input id="clinic-emergency" value={draft.emergencyNumber} maxLength={PHONE_MAX} onChange={(e) => set("emergencyNumber", e.target.value)} placeholder="e.g. +971 50 123 4567, or a short code like 999" />
       </Field>
+      <div className="space-y-3 rounded-lg border border-border/60 p-3">
+        <div className="flex items-center gap-2">
+          <span className="text-[13px] font-medium">Response delays</span>
+          <Badge tone="warning">Not validated</Badge>
+        </div>
+        <p className="text-xs text-muted-foreground">Empty = the technical default (15 min for a crisis, 24 h for a text to review, 72 h for other alerts). These delays are not clinical rules.</p>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="Crisis response (minutes)" htmlFor="clinic-crisis-minutes" error={delayError("crisisResponseMinutes")}>
+            <Input id="clinic-crisis-minutes" inputMode="numeric" value={draft.crisisResponseMinutes} placeholder="15" onChange={(e) => set("crisisResponseMinutes", e.target.value)} />
+          </Field>
+          <Field label="Text to review (hours)" htmlFor="clinic-review-hours" error={delayError("reviewResponseHours")}>
+            <Input id="clinic-review-hours" inputMode="numeric" value={draft.reviewResponseHours} placeholder="24" onChange={(e) => set("reviewResponseHours", e.target.value)} />
+          </Field>
+          <Field label="Other alerts (hours)" htmlFor="clinic-alert-hours" error={delayError("alertResponseHours")}>
+            <Input id="clinic-alert-hours" inputMode="numeric" value={draft.alertResponseHours} placeholder="72" onChange={(e) => set("alertResponseHours", e.target.value)} />
+          </Field>
+        </div>
+      </div>
     </FormDialog>
   );
 }
@@ -143,10 +175,15 @@ export function ClinicsView() {
   const [editing, setEditing] = useState<Clinic | null>(null);
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<Clinic | null>(null);
+  const [changingStatus, setChangingStatus] = useState<Clinic | null>(null);
   const q = useApiQuery(["clinics", "list"], clinicsApi.list);
   const remove = useApiMutation((id: string) => clinicsApi.remove(id), {
     invalidate: ["clinics", "clinical-alerts"],
     successMessage: "Clinic removed",
+  });
+  const setStatus = useApiMutation((v: { id: string; isActive: boolean; reason: string }) => clinicsApi.setStatus(v.id, v.isActive, v.reason), {
+    invalidate: ["clinics", "clinical-alerts", "psychologists"],
+    successMessage: (clinic) => (clinic.isActive ? "Clinic reopened" : "Clinic suspended"),
   });
 
   const clinics = q.data;
@@ -227,7 +264,7 @@ export function ClinicsView() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="truncate text-[15px] font-semibold tracking-tight">{clinic.name}</h3>
-                      <BooleanBadge value={clinic.isActive} trueLabel="Active" falseLabel="Inactive" />
+                      <BooleanBadge value={clinic.isActive} trueLabel="Active" falseLabel="Suspended" />
                     </div>
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
@@ -248,6 +285,9 @@ export function ClinicsView() {
                   </div>
                   <Can permission="clinics.manage">
                     <div className="flex shrink-0 items-center gap-1.5">
+                      <Button variant="outline" size="sm" onClick={() => setChangingStatus(clinic)}>
+                        {clinic.isActive ? <><ShieldAlert /> Suspend</> : <><ShieldCheck /> Reopen</>}
+                      </Button>
                       <Button variant="outline" size="icon-sm" aria-label={`Edit ${clinic.name}`} onClick={() => setEditing(clinic)}>
                         <PencilLine />
                       </Button>
@@ -293,6 +333,21 @@ export function ClinicsView() {
 
       {creating && <ClinicFormDialog key="new" open onOpenChange={(o) => !o && setCreating(false)} />}
       {editing && <ClinicFormDialog key={editing.id} clinic={editing} open onOpenChange={(o) => !o && setEditing(null)} />}
+      <ConfirmDialog
+        open={!!changingStatus}
+        onOpenChange={(o) => !o && setChangingStatus(null)}
+        title={changingStatus?.isActive ? `Suspend ${changingStatus.name}?` : `Reopen ${changingStatus?.name ?? "this clinic"}?`}
+        description={
+          changingStatus?.isActive
+            ? "No new clinician or patient can join this clinic while it is suspended. Current follow-ups, alerts and SOS continue."
+            : "Clinicians can be activated and patients can join this clinic again."
+        }
+        confirmLabel={changingStatus?.isActive ? "Suspend clinic" : "Reopen clinic"}
+        destructive={!!changingStatus?.isActive}
+        reason={{ label: "Reason", placeholder: "Why is this clinic changing status?", maxLength: 300 }}
+        isPending={setStatus.isPending}
+        onConfirm={async (reason) => !!changingStatus && !!(await setStatus.mutate({ id: changingStatus.id, isActive: !changingStatus.isActive, reason }))}
+      />
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}

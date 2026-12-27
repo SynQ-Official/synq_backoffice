@@ -62,6 +62,9 @@ export interface PsychologistStatusResult {
   closedRequests: number;
   affectedPatients: number;
   uncovered: boolean;
+  /** Only when an active clinician left: alerts handed to a colleague, and those with nobody to take them. */
+  rerouted?: number;
+  withoutRecipient?: number;
 }
 
 export interface PsychologistUpdateInput {

@@ -30,6 +30,7 @@ export const ALERT_TYPES = [
   "CHECKIN_GAP",
   "CRISIS",
   "MANUAL",
+  "SAFETY_REVIEW",
 ] as const;
 export type AlertType = (typeof ALERT_TYPES)[number];
 

@@ -24,6 +24,7 @@ import { RISK_META, TRIGGER_META } from "@/lib/constants/status";
 import { formatNumber } from "@/lib/formatters";
 import { RISK_LEVELS, TRIGGER_TYPES, type CrisisStatus, type RiskLevel, type TriggerType } from "@/types/admin";
 import { CrisisDrawer, crisisColumns } from "./crisis-parts";
+import { countriesWithoutNumber } from "@/lib/crisis-numbers";
 
 type Filters = Omit<CrisisFilters, "page" | "limit">;
 
@@ -54,6 +55,7 @@ export function CrisisEventsView({ focus }: { focus?: string }) {
         title="Crisis events"
         description="Every crisis raised by a detection channel, with its handling status and SLA. Escalating routes a clinical alert to the on-call psychologist."
       />
+      <MissingEmergencyNumbers />
 
       <StatGrid>
         <StatCard
@@ -189,6 +191,24 @@ export function CrisisEventsView({ focus }: { focus?: string }) {
       </ListCard>
 
       <CrisisDrawer crisisId={selected} onClose={() => setSelected(null)} />
+    </div>
+  );
+}
+
+/** Countries whose patients have no emergency number: a crisis there cannot show one. Shown only when there are some. */
+function MissingEmergencyNumbers() {
+  const numbers = useApiQuery(["crisis", "emergency-numbers"], () => crisisApi.emergencyNumbers());
+  const missing = numbers.data ? countriesWithoutNumber(numbers.data.data) : [];
+  if (missing.length === 0) return null;
+  return (
+    <div role="alert" className="flex gap-3 rounded-lg border border-warning-border bg-warning-soft p-3 text-[13px]">
+      <Siren className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <div>
+        <p className="font-medium">No emergency number for {missing.length} countr{missing.length === 1 ? "y" : "ies"}</p>
+        <p className="mt-1 text-muted-foreground">
+          {missing.map((row) => `${row.country} (${formatNumber(row.patients)} patient${row.patients === 1 ? "" : "s"})`).join(" · ")}
+        </p>
+      </div>
     </div>
   );
 }

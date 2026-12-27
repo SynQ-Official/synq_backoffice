@@ -33,9 +33,12 @@ export function ClinicalAlertsView({ focus }: { focus?: string }) {
   // Deep link (e.g. from a notification): open the alert's drawer whatever the queue filter shows.
   const focused = useApiQuery(["clinical-alerts", "focus", focus], () => alertsApi.list({ id: focus, limit: 1 }), { enabled: !!focus });
   const focusedAlert = focused.data?.data[0];
-  useEffect(() => {
-    if (focusedAlert) setSelected(focusedAlert);
-  }, [focusedAlert]);
+  // Adjusted during render (not in an effect): a new deep-linked alert opens its drawer once.
+  const [openedFocus, setOpenedFocus] = useState<ClinicalAlert | undefined>(undefined);
+  if (focusedAlert && focusedAlert !== openedFocus) {
+    setOpenedFocus(focusedAlert);
+    setSelected(focusedAlert);
+  }
   const totals = useAlertCounts({ live: true });
 
   const q = useApiQuery(["clinical-alerts", "list", list.params], () => alertsApi.list(list.params), { keepPrevious: true });
