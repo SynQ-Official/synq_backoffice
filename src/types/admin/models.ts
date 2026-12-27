@@ -406,10 +406,11 @@ export interface Clinic {
 
 export interface ClinicInput {
   name: string;
-  country: string;
+  /** Create only: a clinic never changes country. */
+  country?: string;
   timezone?: string;
-  /** null clears the stored number (update only). */
-  emergencyNumber?: string | null;
+  /** Sent only when the clinic has no number yet: it is never changed or cleared. */
+  emergencyNumber?: string;
   /** null restores the technical default (update only). */
   crisisResponseMinutes?: number | null;
   /** null restores the technical default (update only). */

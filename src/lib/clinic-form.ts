@@ -15,9 +15,10 @@ export interface ClinicDraft {
 /** Sent to the API. `null` clears a stored value (update only); `undefined` leaves the field out (create). */
 export interface ClinicPayloadInput {
   name: string;
-  country: string;
+  /** Sent on create only: a clinic never changes country. */
+  country?: string;
   timezone?: string;
-  emergencyNumber?: string | null;
+  emergencyNumber?: string;
   crisisResponseMinutes?: number | null;
   alertResponseHours?: number | null;
   reviewResponseHours?: number | null;
@@ -35,7 +36,8 @@ export function parseWholeNumber(raw: string): { ok: true; value: number | null 
 }
 
 /**
- * The request for a clinic form. An emptied emergency number is cleared on edit (null) and left out on create. An emptied
+ * The request for a clinic form. Editing never sends the country, and sends a number only for a clinic that has none (the
+ * form leaves it empty otherwise): the API refuses to change either. An emptied
  * timezone is an error on edit (the column is not nullable) and left out on create, where the API keeps UTC. An emptied
  * response delay is restored to the technical default on edit (null) and left out on create.
  */
@@ -53,7 +55,7 @@ export function clinicPayload(draft: ClinicDraft, editing: boolean): ClinicPaylo
   if (!reviews.ok) return { ok: false, field: "reviewResponseHours", message: "Enter whole hours (1 or more), or leave it empty." };
 
   const number = draft.emergencyNumber.trim();
-  const emergencyNumber = number || (editing ? null : undefined);
+  const emergencyNumber = number || undefined;
   // Create leaves an empty delay out (the API keeps the default); edit sends null to restore it.
   const delays = editing
     ? { crisisResponseMinutes: crisis.value, alertResponseHours: alerts.value, reviewResponseHours: reviews.value }
@@ -62,5 +64,5 @@ export function clinicPayload(draft: ClinicDraft, editing: boolean): ClinicPaylo
         ...(alerts.value !== null && { alertResponseHours: alerts.value }),
         ...(reviews.value !== null && { reviewResponseHours: reviews.value }),
       };
-  return { ok: true, input: { name, country, timezone: timezone || undefined, emergencyNumber, ...delays } };
+  return { ok: true, input: { name, ...(!editing && { country }), timezone: timezone || undefined, ...(emergencyNumber && { emergencyNumber }), ...delays } };
 }

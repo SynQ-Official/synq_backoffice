@@ -6,14 +6,14 @@ import { clinicPayload } from "./clinic-form.ts";
 const draft = (over = {}) => ({ name: " Riverside ", country: " FR ", timezone: "Europe/Paris", emergencyNumber: "", crisisResponseMinutes: "", alertResponseHours: "", reviewResponseHours: "", ...over });
 
 describe("clinicPayload while editing (H7: an emptied field is cleared, never ignored)", () => {
-  it("an emptied emergency number is sent as null, so the stored number is really cleared", () => {
+  it("never sends the country, and no number unless one was typed: a clinic keeps both", () => {
     assert.deepEqual(clinicPayload(draft({ emergencyNumber: "   " }), true), {
       ok: true,
-      input: { name: "Riverside", country: "FR", timezone: "Europe/Paris", emergencyNumber: null, crisisResponseMinutes: null, alertResponseHours: null, reviewResponseHours: null },
+      input: { name: "Riverside", timezone: "Europe/Paris", crisisResponseMinutes: null, alertResponseHours: null, reviewResponseHours: null },
     });
   });
 
-  it("a number the form has normalised is sent as is", () => {
+  it("a number typed for a clinic that had none is sent as is", () => {
     const result = clinicPayload(draft({ emergencyNumber: "+33612345678" }), true);
     assert.equal(result.ok, true);
     assert.equal(result.input.emergencyNumber, "+33612345678");
@@ -53,7 +53,7 @@ describe("clinicPayload response delays (empty = technical default, shown as Not
   });
   it("while creating, typed whole numbers are sent", () => {
     const result = clinicPayload(draft({ crisisResponseMinutes: " 10 ", alertResponseHours: "48" }), false);
-    assert.deepEqual(result.input, { name: "Riverside", country: "FR", timezone: "Europe/Paris", emergencyNumber: undefined, crisisResponseMinutes: 10, alertResponseHours: 48 });
+    assert.deepEqual(result.input, { name: "Riverside", country: "FR", timezone: "Europe/Paris", crisisResponseMinutes: 10, alertResponseHours: 48 });
   });
   it("while editing, an emptied delay is sent as null, which restores the default", () => {
     const result = clinicPayload(draft({ crisisResponseMinutes: "", alertResponseHours: "" }), true);

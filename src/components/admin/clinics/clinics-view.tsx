@@ -50,12 +50,14 @@ function ClinicFormDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const editing = !!clinic;
+  // An existing number is never changed, and a foreign clinic gets none: the API refuses both.
+  const numberLocked = !!clinic && (!!clinic.emergencyNumber || clinic.country !== "TN");
   // Mounted with a key per clinic so the draft always starts from the right record.
   const [draft, setDraft] = useState<Draft>(() =>
     clinic
       ? {
           name: clinic.name,
-          country: "TN",
+          country: clinic.country,
           timezone: clinic.timezone,
           emergencyNumber: clinic.emergencyNumber ?? "",
           crisisResponseMinutes: clinic.crisisResponseMinutes?.toString() ?? "",
@@ -96,7 +98,7 @@ function ClinicFormDialog({
         ? `Maximum ${TIMEZONE_MAX} characters.`
         : refused("timezone");
   // An emergency number is a real number (international form) or a short code such as 999; the API stores it normalised.
-  const phone = draft.emergencyNumber.trim() ? checkPhone(draft.emergencyNumber, "emergency") : null;
+  const phone = !numberLocked && draft.emergencyNumber.trim() ? checkPhone(draft.emergencyNumber, "emergency") : null;
   const phoneError = phone && !phone.ok ? fieldMessage(phone.code) : refused("emergencyNumber");
   const payload = clinicPayload({ ...draft, emergencyNumber: phone?.ok ? phone.phone : "" }, editing);
   // A delay the form cannot read is named in the payload's own message; the API's refusal is shown on its field.
@@ -126,14 +128,14 @@ function ClinicFormDialog({
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Country" htmlFor="clinic-country" error={countryError}>
-          <Input id="clinic-country" value="Tunisia (TN)" readOnly />
+          <Input id="clinic-country" value={draft.country === "TN" ? "Tunisia (TN)" : draft.country} readOnly />
         </Field>
         <Field label="Timezone" htmlFor="clinic-timezone" error={timezoneError} hint={editing ? "IANA name, e.g. Asia/Dubai" : "IANA name, e.g. Asia/Dubai. Empty = UTC"}>
           <Input id="clinic-timezone" value={draft.timezone} maxLength={TIMEZONE_MAX} onChange={(e) => set("timezone", e.target.value)} />
         </Field>
       </div>
       <Field label="Emergency number" htmlFor="clinic-emergency" error={phoneError} hint="Optional. International format (+971…) or a short code (999).">
-        <Input id="clinic-emergency" value={draft.emergencyNumber} maxLength={PHONE_MAX} onChange={(e) => set("emergencyNumber", e.target.value)} placeholder="e.g. +971 50 123 4567, or a short code like 999" />
+        <Input id="clinic-emergency" value={draft.emergencyNumber} maxLength={PHONE_MAX} readOnly={numberLocked} onChange={(e) => set("emergencyNumber", e.target.value)} placeholder="e.g. +971 50 123 4567, or a short code like 999" />
       </Field>
       <div className="space-y-3 rounded-lg border border-border/60 p-3">
         <div className="flex items-center gap-2">
