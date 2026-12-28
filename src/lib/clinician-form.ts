@@ -1,3 +1,5 @@
+import type { T } from "../i18n/translate.ts";
+
 /** Fields of the create-clinician form. The API names the same fields in `errors[]`. */
 export interface ClinicianDraft {
   email: string;
@@ -24,7 +26,7 @@ export interface ClinicianCreateInput {
   phoneNumber?: string;
 }
 
-export const CLINICIAN_LANGUAGES = ["EN", "AR"] as const;
+export const CLINICIAN_LANGUAGES = ["EN", "AR", "FR"] as const;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NAME_MAX = 80;
 const LICENSE_MAX = 64;
@@ -36,6 +38,7 @@ const LICENSE_MAX = 64;
 export function clinicianPayload(
   draft: ClinicianDraft,
   phoneOk: (raw: string) => boolean,
+  t: T,
 ): { ok: true; input: ClinicianCreateInput } | { ok: false; errors: Partial<Record<ClinicianField, string>> } {
   const errors: Partial<Record<ClinicianField, string>> = {};
   const email = draft.email.trim();
@@ -43,16 +46,16 @@ export function clinicianPayload(
   const lastName = draft.lastName.trim();
   const licenseNumber = draft.licenseNumber.trim();
   const phone = draft.phone.trim();
-  if (!email) errors.email = "Enter the clinician's email address.";
-  else if (email.length > 254 || !EMAIL.test(email)) errors.email = "Enter a valid email address.";
-  if (!firstName) errors.firstName = "Enter a first name.";
-  else if (firstName.length > NAME_MAX) errors.firstName = `Maximum ${NAME_MAX} characters.`;
-  if (!lastName) errors.lastName = "Enter a last name.";
-  else if (lastName.length > NAME_MAX) errors.lastName = `Maximum ${NAME_MAX} characters.`;
-  if (!draft.clinicalRole) errors.clinicalRole = "Choose a role.";
-  if (!draft.clinicId) errors.clinicId = "Choose the clinic.";
-  if (licenseNumber.length > LICENSE_MAX) errors.licenseNumber = `Maximum ${LICENSE_MAX} characters.`;
-  if (phone && !phoneOk(phone)) errors.phoneNumber = "Enter a valid phone number with its country code (for example +971 50 123 4567).";
+  if (!email) errors.email = t("Enter the clinician's email address.");
+  else if (email.length > 254 || !EMAIL.test(email)) errors.email = t("Enter a valid email address.");
+  if (!firstName) errors.firstName = t("Enter a first name.");
+  else if (firstName.length > NAME_MAX) errors.firstName = t("Maximum {max} characters.", { max: NAME_MAX });
+  if (!lastName) errors.lastName = t("Enter a last name.");
+  else if (lastName.length > NAME_MAX) errors.lastName = t("Maximum {max} characters.", { max: NAME_MAX });
+  if (!draft.clinicalRole) errors.clinicalRole = t("Choose a role.");
+  if (!draft.clinicId) errors.clinicId = t("Choose the clinic.");
+  if (licenseNumber.length > LICENSE_MAX) errors.licenseNumber = t("Maximum {max} characters.", { max: LICENSE_MAX });
+  if (phone && !phoneOk(phone)) errors.phoneNumber = t("Enter a valid phone number with its country code (for example +971 50 123 4567).");
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
   return {

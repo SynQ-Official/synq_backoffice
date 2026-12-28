@@ -1,7 +1,14 @@
 // Run with: node --test src/lib/crisis-routing.test.mjs   (Node 22.6+ strips the TypeScript types itself; no extra dependency)
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { escalationToast, routingWarning, unroutedMessage } from "./crisis-routing.ts";
+import { escalationToast as escalationToastIn, routingWarning as routingWarningIn, unroutedMessage as unroutedMessageIn } from "./crisis-routing.ts";
+import { makeT } from "../i18n/translate.ts";
+
+const en = makeT("en");
+const fr = makeT("fr");
+const unroutedMessage = (reason) => unroutedMessageIn(reason, en);
+const routingWarning = (shown) => routingWarningIn(shown, en);
+const escalationToast = (routing) => escalationToastIn(routing, en);
 
 const unrouted = (reason) => ({ clinicalAlertId: null, routedToId: null, unrouted: true, reason });
 const held = { clinicalAlertId: "a1", routedToId: "psy-a", unrouted: false };
@@ -66,5 +73,13 @@ describe("escalationToast (the escalate answer may come back with no routing whe
 
   it("a routed answer says it was routed", () => {
     assert.equal(escalationToast(held), "Crisis escalated and routed to a clinician");
+  });
+});
+
+describe("in French", () => {
+  it("builds the sentence in French", () => {
+    assert.equal(unroutedMessageIn(undefined, fr), "Aucun clinicien ne tient encore cette crise.");
+    assert.equal(routingWarningIn({ routing: unrouted(undefined) }, fr), "Aucun clinicien ne tient encore cette crise.");
+    assert.equal(escalationToastIn(null, fr), "Crise escaladée");
   });
 });

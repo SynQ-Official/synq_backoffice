@@ -1,7 +1,12 @@
 // Run with: node --test src/lib/open-cases.test.mjs   (Node 22.6+ strips the TypeScript types itself; no extra dependency)
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { deletedToastMessage, openCaseCount, openCaseIds, readOpenCasesConflict } from "./open-cases.ts";
+import { deletedToastMessage as deletedToastMessageIn, openCaseCount, openCaseIds, readOpenCasesConflict } from "./open-cases.ts";
+import { makeT } from "../i18n/translate.ts";
+
+const en = makeT("en");
+const fr = makeT("fr");
+const deletedToastMessage = (counts) => deletedToastMessageIn(counts, en);
 
 const cases = {
   crises: [{ id: "c1", status: "PENDING", severity: "HIGH", triggerType: "NLP", createdAt: "2026-12-01T10:00:00Z" }],
@@ -69,5 +74,11 @@ describe("deletedToastMessage", () => {
   it("adds the number of open cases closed, singular and plural", () => {
     assert.equal(deletedToastMessage({ closedCrises: 1, closedAlerts: 0, closedEmergencies: 0 }), "Account deleted · 1 open case closed");
     assert.equal(deletedToastMessage({ closedCrises: 1, closedAlerts: 2, closedEmergencies: 1 }), "Account deleted · 4 open cases closed");
+  });
+});
+
+describe("in French", () => {
+  it("builds the sentence in French", () => {
+    assert.equal(deletedToastMessageIn({ closedCrises: 2 }, fr), "Compte supprimé · 2 dossiers ouverts clos");
   });
 });

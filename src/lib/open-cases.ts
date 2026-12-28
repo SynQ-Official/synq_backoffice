@@ -1,4 +1,6 @@
 /** The open cases of one patient, as GET /admin/users/:id/open-cases answers them: ids, labels and dates only. */
+import type { T } from "../i18n/translate.ts";
+
 export interface OpenCrisis {
   id: string;
   status: string;
@@ -65,10 +67,10 @@ export function readOpenCasesConflict(payload: unknown): OpenCases | null {
 }
 
 /** The success toast of a deletion: the number of open cases it closed is said when there were some. */
-export function deletedToastMessage(counts?: { closedCrises?: unknown; closedAlerts?: unknown; closedEmergencies?: unknown }): string {
+export function deletedToastMessage(counts: { closedCrises?: unknown; closedAlerts?: unknown; closedEmergencies?: unknown } | undefined, t: T): string {
   // A missing or non-numeric count is 0: it never shows as NaN.
   const count = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
   const closed = counts ? count(counts.closedCrises) + count(counts.closedAlerts) + count(counts.closedEmergencies) : 0;
-  if (closed <= 0) return "Account deleted";
-  return `Account deleted · ${closed} open ${closed === 1 ? "case" : "cases"} closed`;
+  if (closed <= 0) return t("Account deleted");
+  return t.n(closed, "Account deleted · {count} open case closed", "Account deleted · {count} open cases closed");
 }

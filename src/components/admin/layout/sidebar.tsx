@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useT } from "@/i18n/I18nProvider";
+import type { T } from "@/i18n/translate";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAdminSession } from "@/components/admin/providers/admin-session-provider";
 import { useQueueBadges } from "@/hooks/admin/use-queue-counts";
@@ -14,8 +16,9 @@ import { PARENT_SPACE_HREFS } from "@/lib/parent-space";
 import { cn } from "@/lib/utils";
 
 export function BrandMark({ collapsed }: { collapsed?: boolean }) {
+  const t = useT();
   return (
-    <Link href="/admin" className="flex min-w-0 items-center justify-center gap-2.5" aria-label="SynQ Admin">
+    <Link href="/admin" className="flex min-w-0 items-center justify-center gap-2.5" aria-label={t("SynQ Admin")}>
       <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-transparent">
         <Image
           src="/logo.svg"
@@ -60,6 +63,7 @@ function useNavBadges(): Record<string, NavBadge | undefined> {
 }
 
 function CountPill({ badge, collapsed }: { badge: NavBadge; collapsed?: boolean }) {
+  const t = useT();
   if (collapsed) {
     // A failed count shows "!" where the dot would be; a real count keeps the dot.
     if (badge.failed)
@@ -82,7 +86,7 @@ function CountPill({ badge, collapsed }: { badge: NavBadge; collapsed?: boolean 
     return (
       <span
         role="img"
-        aria-label="Count unavailable"
+        aria-label={t("Count unavailable")}
         className="ml-auto min-w-5 rounded-full bg-warning-soft px-1.5 py-px text-center text-[10.5px] font-semibold text-warning ring-1 ring-inset ring-warning-border"
       >
         !
@@ -103,21 +107,22 @@ function CountPill({ badge, collapsed }: { badge: NavBadge; collapsed?: boolean 
 }
 
 /** What a screen reader and the collapsed tooltip say about a badge. */
-const badgeText = (badge: NavBadge) => (badge.failed ? "Count unavailable" : `${badge.count} waiting`);
+const badgeText = (badge: NavBadge, t: T) => (badge.failed ? t("Count unavailable") : t.n(badge.count, "{count} waiting", "{count} waiting"));
 
 export function NavList({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+  const t = useT();
   const pathname = usePathname();
   const groups = useVisibleNavigation();
   const badges = useNavBadges();
 
   return (
-    <nav className="scrollbar-thin flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Main">
+    <nav className="scrollbar-thin flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label={t("Main")}>
       {groups.map((group) => (
         <div key={group.label} className="space-y-0.5">
           {collapsed ? (
             <div className="mx-auto mb-2 h-px w-6 bg-sidebar-border first:hidden" aria-hidden />
           ) : (
-            <p className="px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-subtle-foreground">{group.label}</p>
+            <p className="px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-subtle-foreground">{t(group.label)}</p>
           )}
           {group.items.map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -127,7 +132,7 @@ export function NavList({ collapsed, onNavigate }: { collapsed?: boolean; onNavi
                 href={item.href}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
-                aria-label={badge ? `${item.label}, ${badgeText(badge)}` : undefined}
+                aria-label={badge ? `${t(item.label)}, ${badgeText(badge, t)}` : undefined}
                 className={cn(
                   "group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium transition-colors duration-150",
                   active
@@ -141,7 +146,7 @@ export function NavList({ collapsed, onNavigate }: { collapsed?: boolean; onNavi
                   className={cn("size-4 shrink-0", active ? "text-primary" : "text-muted-foreground group-hover:text-foreground")}
                   aria-hidden
                 />
-                {!collapsed && <span className="truncate">{item.label}</span>}
+                {!collapsed && <span className="truncate">{t(item.label)}</span>}
                 {badge && <CountPill badge={badge} collapsed={collapsed} />}
               </Link>
             );
@@ -149,8 +154,8 @@ export function NavList({ collapsed, onNavigate }: { collapsed?: boolean; onNavi
               <Tooltip key={item.href} delayDuration={0}>
                 <TooltipTrigger asChild>{link}</TooltipTrigger>
                 <TooltipContent side="right">
-                  {item.label}
-                  {badge ? ` · ${badge.failed ? "Count unavailable" : badge.count}` : ""}
+                  {t(item.label)}
+                  {badge ? ` · ${badge.failed ? t("Count unavailable") : badge.count}` : ""}
                 </TooltipContent>
               </Tooltip>
             ) : (
@@ -164,6 +169,7 @@ export function NavList({ collapsed, onNavigate }: { collapsed?: boolean; onNavi
 }
 
 export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const t = useT();
   return (
     <aside
       className={cn(
@@ -179,19 +185,19 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         {!collapsed && (
           <p className="flex items-center gap-2 px-2.5 py-1 text-[11px] text-muted-foreground">
             <span className="size-1.5 rounded-full bg-success" aria-hidden />
-            Metadata-only console · audited
+            {t("Metadata-only console · audited")}
           </p>
         )}
         <button
           type="button"
           onClick={onToggle}
           className="flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={collapsed ? t("Expand sidebar") : t("Collapse sidebar")}
         >
           {collapsed ? <PanelLeftOpen className="mx-auto size-4" /> : <PanelLeftClose className="size-4" />}
           {!collapsed && (
             <>
-              <span>Collapse</span>
+              <span>{t("Collapse")}</span>
               <kbd className="ml-auto rounded border bg-card px-1 font-mono text-[10px] text-subtle-foreground">[</kbd>
             </>
           )}

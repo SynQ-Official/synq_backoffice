@@ -1,7 +1,12 @@
 // Run with: node --test src/lib/counters.test.mjs   (Node 22.6+ strips the TypeScript types itself; no extra dependency)
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { attentionItems, attentionState, openCrisisTotal, readCounter } from "./counters.ts";
+import { attentionItems as attentionItemsIn, attentionState, openCrisisTotal, readCounter } from "./counters.ts";
+import { makeT } from "../i18n/translate.ts";
+
+const en = makeT("en");
+const fr = makeT("fr");
+const attentionItems = (value) => attentionItemsIn(value, en);
 
 const failure = new Error("network down");
 
@@ -127,5 +132,13 @@ describe("openCrisisTotal (\"Nothing open\" only when every status loaded)", () 
 
   it("null while one is still loading", () => {
     assert.equal(openCrisisTotal(ok(0), loading, ok(0)), null);
+  });
+});
+
+describe("in French", () => {
+  it("builds the sentence in French", () => {
+    const none = { state: "ok", value: 0 };
+    const [item] = attentionItemsIn({ critical: none, pending: none, unrouted: none, alertBreached: none, crisisBreached: { state: "ok", value: 1 } }, fr);
+    assert.equal(item.label, "crise(s) hors délai");
   });
 });

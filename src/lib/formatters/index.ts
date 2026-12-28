@@ -1,8 +1,22 @@
-import { format, formatDistanceToNowStrict, isValid, parseISO } from "date-fns";
+import { format as formatIn, formatDistanceToNowStrict, isValid, parseISO } from "date-fns";
+import { enUS, fr } from "date-fns/locale";
+import { makeT } from "../../i18n/translate.ts";
 import type { DecimalValue } from "@/types/admin";
 
-const numberFormat = new Intl.NumberFormat("en-US");
-const compactFormat = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+let locale: "en" | "fr" = "en";
+let numberFormat = new Intl.NumberFormat("en-US");
+let compactFormat = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+const tag = () => (locale === "fr" ? "fr-FR" : "en-US");
+const dateLocale = () => (locale === "fr" ? fr : enUS);
+const format = (date: Date, pattern: string) => formatIn(date, pattern, { locale: dateLocale() });
+
+/** The reader's language for every date and number below (set by I18nProvider in the browser). */
+export function setFormatLocale(next: "en" | "fr") {
+  if (next === locale) return;
+  locale = next;
+  numberFormat = new Intl.NumberFormat(tag());
+  compactFormat = new Intl.NumberFormat(tag(), { notation: "compact", maximumFractionDigits: 1 });
+}
 
 function toDate(value: string | Date | null | undefined): Date | null {
   if (!value) return null;
@@ -15,7 +29,7 @@ export const EMPTY = "—";
 export function formatNumber(value: number | null | undefined, digits = 0): string {
   if (value === null || value === undefined || Number.isNaN(value)) return EMPTY;
   return digits
-    ? value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })
+    ? value.toLocaleString(tag(), { minimumFractionDigits: digits, maximumFractionDigits: digits })
     : numberFormat.format(Math.round(value));
 }
 
@@ -34,7 +48,7 @@ export function formatMoney(value: DecimalValue | null | undefined, currency = "
   const n = toNumber(value);
   if (n === null) return EMPTY;
   try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 2 }).format(n);
+    return new Intl.NumberFormat(tag(), { style: "currency", currency, maximumFractionDigits: 2 }).format(n);
   } catch {
     return `${n.toFixed(2)} ${currency}`;
   }
@@ -90,7 +104,7 @@ export function formatShortDate(value: string | Date | null | undefined): string
 
 export function formatRelative(value: string | Date | null | undefined): string {
   const date = toDate(value);
-  return date ? `${formatDistanceToNowStrict(date)} ago` : EMPTY;
+  return date ? formatDistanceToNowStrict(date, { addSuffix: true, locale: dateLocale() }) : EMPTY;
 }
 
 /** "in 12 min" / "8 min overdue" for SLA deadlines. */
@@ -98,8 +112,9 @@ export function formatDeadline(value: string | null | undefined): { label: strin
   const date = toDate(value);
   if (!date) return null;
   const overdue = date.getTime() < Date.now();
-  const distance = formatDistanceToNowStrict(date);
-  return { label: overdue ? `${distance} overdue` : `in ${distance}`, overdue };
+  const distance = formatDistanceToNowStrict(date, { locale: dateLocale() });
+  const t = makeT(locale);
+  return { label: overdue ? t("{distance} overdue", { distance }) : t("in {distance}", { distance }), overdue };
 }
 
 export function formatDuration(seconds: number | null | undefined): string {
@@ -111,7 +126,7 @@ export function formatDuration(seconds: number | null | undefined): string {
 }
 
 export function patientRef(patientNumber: number | null | undefined): string {
-  return patientNumber === null || patientNumber === undefined ? "Anonymous" : `SQ-${patientNumber}`;
+  return patientNumber === null || patientNumber === undefined ? (locale === "fr" ? "Anonyme" : "Anonymous") : `SQ-${patientNumber}`;
 }
 
 export function shortId(id: string | null | undefined): string {

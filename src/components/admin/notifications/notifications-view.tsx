@@ -1,5 +1,8 @@
 "use client";
 
+import type { T } from "@/i18n/translate";
+import { notificationText } from "@/lib/notification-text";
+import { msg } from "@/i18n/translate";
 import { useState } from "react";
 import { Bell, Check, CheckCheck, Inbox, Mail, Megaphone, MessageSquare, MoreHorizontal, Trash2, Users, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -33,10 +36,21 @@ import { isMyNotification } from "@/lib/notification-actions";
 import { NOTIFICATION_PRIORITY_META } from "@/lib/constants/status";
 import { formatDateTime, formatNumber, formatPercent, formatRelative, humanize } from "@/lib/formatters";
 import { NOTIFICATION_TYPES, type AdminNotification, type BroadcastAudience, type NotificationAudience, type NotificationType } from "@/types/admin";
+import { useT } from "@/i18n/I18nProvider";
 
 type Filters = Omit<NotificationFilters, "page" | "limit">;
 
 const INITIAL: Filters = { read: false };
+
+const TYPE_LABEL: Record<NotificationType, string> = {
+  PAYMENT: msg("Payment"), REPORT_READY: msg("Report ready"), SUBSCRIPTION_EXPIRY: msg("Subscription expiry"), RISK_ALERT: msg("Risk alert"),
+  CRISIS: msg("Crisis"), SYSTEM: msg("System"), ASSESSMENT_READY: msg("Assessment ready"), SESSION_REMINDER: msg("Session reminder"),
+  PATIENT_ASSIGNED: msg("Patient assigned"), ASSIGNMENT_ACCEPTED: msg("Assignment accepted"), ASSIGNMENT_DECLINED: msg("Assignment declined"),
+  CLINICAL_ALERT: msg("Clinical alert"), WEEKLY_REPORT_READY: msg("Weekly report ready"), REPORT_ESCALATION: msg("Report escalation"),
+  SECURE_MESSAGE: msg("Secure message"), COVERAGE_ASSIGNED: msg("Coverage assigned"), LICENSE_EXPIRY: msg("Licence expiry"),
+};
+
+const CHANNEL_LABEL: Record<string, string> = { email: msg("Email"), push: msg("Push"), sms: msg("SMS"), in_app: msg("In app"), slack: "Slack", IN_APP: msg("In app"), EMAIL: msg("Email") };
 
 const CHANNEL_ICONS: Record<string, typeof Mail> = {
   email: Mail,
@@ -45,60 +59,62 @@ const CHANNEL_ICONS: Record<string, typeof Mail> = {
   in_app: Inbox,
 };
 
-const AUDIENCE_LABEL: Record<NotificationAudience, string> = { ADMIN: "Admin team", PSYCHOLOGIST: "Clinician", PATIENT: "Patient" };
+const AUDIENCE_LABEL: Record<NotificationAudience, string> = { ADMIN: msg("Admin team"), PSYCHOLOGIST: msg("Clinician"), PATIENT: msg("Patient") };
 
-function audience(notification: AdminNotification): string {
-  const who = AUDIENCE_LABEL[notification.audience];
+function audience(notification: AdminNotification, t: T): string {
+  const who = t(AUDIENCE_LABEL[notification.audience]);
   return notification.recipient ? `${who} · ${notification.recipient}` : who;
 }
 
 const BROADCAST_AUDIENCES: Array<{ value: BroadcastAudience; label: string; hint: string }> = [
-  { value: "PSYCHOLOGISTS", label: "All active clinicians", hint: "e.g. a maintenance window or a new procedure." },
-  { value: "ADMINS", label: "Admin team", hint: "Internal heads-up." },
-  { value: "PATIENTS", label: "All active patients", hint: "Reaches every patient. Use sparingly." },
+  { value: "PSYCHOLOGISTS", label: msg("All active clinicians"), hint: msg("e.g. a maintenance window or a new procedure.") },
+  { value: "ADMINS", label: msg("Admin team"), hint: msg("Internal heads-up.") },
+  { value: "PATIENTS", label: msg("All active patients"), hint: msg("Reaches every patient. Use sparingly.") },
 ];
 
 function BroadcastDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const [audienceValue, setAudience] = useState<BroadcastAudience>("PSYCHOLOGISTS");
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [priority, setPriority] = useState<"NORMAL" | "HIGH" | "URGENT">("NORMAL");
   const mutation = useApiMutation(() => notificationsApi.broadcast({ audience: audienceValue, title: title.trim(), message: message.trim(), priority }), {
     invalidate: ["notifications"],
-    successMessage: (r) => `Sent to ${formatNumber(r.sent)} recipient${r.sent === 1 ? "" : "s"}`,
+    successMessage: (r) => t.n(r.sent, "Sent to {count} recipient", "Sent to {count} recipients", { count: formatNumber(r.sent) }),
     onSuccess: onClose,
   });
   const hint = BROADCAST_AUDIENCES.find((a) => a.value === audienceValue)?.hint;
+  const hintText = hint ? t(hint) : undefined;
   return (
     <FormDialog error={mutation.error}
       open
       onOpenChange={(o) => !o && onClose()}
-      title="Send an announcement"
-      description="An operational message delivered in-app to a whole audience. It is recorded in the audit log with the recipient count."
-      submitLabel="Send"
+      title={t("Send an announcement")}
+      description={t("An operational message delivered in-app to a whole audience. It is recorded in the audit log with the recipient count.")}
+      submitLabel={t("Send")}
       isPending={mutation.isPending}
       canSubmit={title.trim().length > 0 && message.trim().length > 0}
       onSubmit={() => void mutation.mutate(undefined)}
     >
-      <Field label="Audience" htmlFor="bc-audience" hint={hint}>
+      <Field label={t("Audience")} htmlFor="bc-audience" hint={hintText}>
         <Select value={audienceValue} onValueChange={(v) => setAudience(v as BroadcastAudience)}>
           <SelectTrigger id="bc-audience"><SelectValue /></SelectTrigger>
-          <SelectContent>{BROADCAST_AUDIENCES.map((a) => <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>)}</SelectContent>
+          <SelectContent>{BROADCAST_AUDIENCES.map((a) => <SelectItem key={a.value} value={a.value}>{t(a.label)}</SelectItem>)}</SelectContent>
         </Select>
       </Field>
-      <Field label="Title" htmlFor="bc-title">
+      <Field label={t("Title")} htmlFor="bc-title">
         <Input id="bc-title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
       </Field>
-      <Field label="Message" htmlFor="bc-message" hint={`${message.length}/1000`}>
+      <Field label={t("Message")} htmlFor="bc-message" hint={`${message.length}/1000`}>
         <Textarea id="bc-message" rows={4} value={message} maxLength={1000} onChange={(e) => setMessage(e.target.value)} />
       </Field>
-      <Field label="Priority" htmlFor="bc-priority">
+      <Field label={t("Priority")} htmlFor="bc-priority">
         <Select value={priority} onValueChange={(v) => setPriority(v as typeof priority)}>
           <SelectTrigger id="bc-priority"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="NORMAL">Normal</SelectItem>
-            <SelectItem value="HIGH">High</SelectItem>
-            <SelectItem value="URGENT">Urgent</SelectItem>
+            <SelectItem value="NORMAL">{t("Normal")}</SelectItem>
+            <SelectItem value="HIGH">{t("High")}</SelectItem>
+            <SelectItem value="URGENT">{t("Urgent")}</SelectItem>
           </SelectContent>
         </Select>
       </Field>
@@ -107,6 +123,7 @@ function BroadcastDialog({ onClose }: { onClose: () => void }) {
 }
 
 export function NotificationsView() {
+  const t = useT();
   const list = useListState<Filters>(INITIAL, 20);
   const { filters, update } = list;
   const [deleting, setDeleting] = useState<AdminNotification | null>(null);
@@ -120,18 +137,18 @@ export function NotificationsView() {
   const summary = useApiQuery(["notifications", "summary"], () => notificationsApi.summary());
   const markAll = useApiMutation(() => notificationsApi.markAllMineRead(), {
     invalidate: ["notifications"],
-    successMessage: (r) => (r.updated ? `${r.updated} marked as read` : "Nothing to mark"),
+    successMessage: (r) => (r.updated ? t("{count} marked as read", { count: r.updated }) : t("Nothing to mark")),
   });
 
   const markRead = useApiMutation((id: string) => notificationsApi.markRead(id), {
     invalidate: ["notifications"],
-    successMessage: "Marked as read",
+    successMessage: t("Marked as read"),
     onSuccess: () => setBusyId(null),
     onError: () => setBusyId(null),
   });
   const remove = useApiMutation((id: string) => notificationsApi.remove(id), {
     invalidate: ["notifications"],
-    successMessage: "Notification deleted",
+    successMessage: t("Notification deleted"),
   });
 
   const totalCount = total.data?.total ?? 0;
@@ -140,28 +157,28 @@ export function NotificationsView() {
   const columns: Column<AdminNotification>[] = [
     {
       id: "notification",
-      header: "Notification",
+      header: t("Notification"),
       cell: (n) => (
         <div className="min-w-0 max-w-md">
           <p className="flex items-center gap-1.5 truncate font-medium">
-            {!n.isRead && <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
-            {n.title}
+            {!n.isRead && <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-label={t("Unread")} />}
+            {notificationText(n.title, t)}
           </p>
-          <p className="line-clamp-1 text-xs text-muted-foreground">{n.message}</p>
+          <p className="line-clamp-1 text-xs text-muted-foreground">{notificationText(n.message, t)}</p>
         </div>
       ),
     },
-    { id: "type", header: "Type", hideBelow: "lg", cell: (n) => <span className="text-muted-foreground">{humanize(n.type)}</span> },
-    { id: "priority", header: "Priority", cell: (n) => <StatusBadge value={n.priority} meta={NOTIFICATION_PRIORITY_META} /> },
+    { id: "type", header: t("Type"), hideBelow: "lg", cell: (n) => <span className="text-muted-foreground">{t(TYPE_LABEL[n.type] ?? humanize(n.type))}</span> },
+    { id: "priority", header: t("Priority"), cell: (n) => <StatusBadge value={n.priority} meta={NOTIFICATION_PRIORITY_META} /> },
     {
       id: "reference",
-      header: "Opens",
+      header: t("Opens"),
       cell: (n) => <NotificationLink notification={n} onNavigate={() => !n.isRead && isMyNotification(n, admin.id) && void markRead.mutate(n.id)} />,
     },
-    { id: "audience", header: "Audience", hideBelow: "md", cell: (n) => <span className="text-muted-foreground">{audience(n)}</span> },
+    { id: "audience", header: t("Audience"), hideBelow: "md", cell: (n) => <span className="text-muted-foreground">{audience(n, t)}</span> },
     {
       id: "channels",
-      header: "Channels",
+      header: t("Channels"),
       hideBelow: "xl",
       cell: (n) =>
         n.channels.length === 0 ? (
@@ -173,7 +190,7 @@ export function NotificationsView() {
               return (
                 <Badge key={c} tone="outline">
                   <Icon aria-hidden />
-                  {humanize(c)}
+                  {t(CHANNEL_LABEL[c] ?? humanize(c))}
                 </Badge>
               );
             })}
@@ -182,19 +199,19 @@ export function NotificationsView() {
     },
     {
       id: "sent",
-      header: "Sent",
+      header: t("Sent"),
       cell: (n) => (
         <div>
           <p className="text-[13px]">{formatDateTime(n.createdAt)}</p>
           <p className="text-xs text-muted-foreground">
-            {n.isRead && n.readAt ? `Read ${formatRelative(n.readAt)}` : "Not read"}
+            {n.isRead && n.readAt ? t("Read {time}", { time: formatRelative(n.readAt) }) : t("Not read")}
           </p>
         </div>
       ),
     },
     {
       id: "actions",
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only">{t("Actions")}</span>,
       align: "right",
       className: "w-px",
       cell: (n) => isMyNotification(n, admin.id) && (
@@ -204,7 +221,7 @@ export function NotificationsView() {
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Actions for ${n.title}`}
+                aria-label={t("Actions for {title}", { title: notificationText(n.title, t) })}
                 onClick={(e) => e.stopPropagation()}
                 disabled={busyId === n.id}
               >
@@ -219,11 +236,11 @@ export function NotificationsView() {
                   void markRead.mutate(n.id);
                 }}
               >
-                <Check /> Mark as read
+                <Check /> {t("Mark as read")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem destructive onSelect={() => setDeleting(n)}>
-                <Trash2 /> Delete
+                <Trash2 /> {t("Delete")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -235,86 +252,86 @@ export function NotificationsView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Notifications"
-        description="Every message the platform sent to patients, clinicians and the admin team. You can only mark or delete the ones in your own inbox."
+        title={t("Notifications")}
+        description={t("Every message the platform sent to patients, clinicians and the admin team. You can only mark or delete the ones in your own inbox.")}
         actions={
           <Can permission="notifications.manage">
             <Button size="sm" variant="outline" loading={markAll.isPending} onClick={() => void markAll.mutate(undefined)} disabled={!summary.data?.mineUnread}>
-              <CheckCheck /> Mark my inbox read{summary.data?.mineUnread ? ` (${summary.data.mineUnread})` : ""}
+              <CheckCheck /> {t("Mark my inbox read")}{summary.data?.mineUnread ? ` (${summary.data.mineUnread})` : ""}
             </Button>
             <Button size="sm" onClick={() => setBroadcasting(true)}>
-              <Megaphone /> Send announcement
+              <Megaphone /> {t("Send announcement")}
             </Button>
           </Can>
         }
       />
 
       <StatGrid>
-        <StatCard label="Notifications" icon={Bell} loading={total.isLoading} error={total.error} onRetry={total.refetch} value={formatNumber(totalCount)} hint="All time" />
+        <StatCard label={t("Notifications")} icon={Bell} loading={total.isLoading} error={total.error} onRetry={total.refetch} value={formatNumber(totalCount)} hint={t("All time")} />
         <StatCard
-          label="Unread"
+          label={t("Unread")}
           icon={Inbox}
           emphasis={unreadCount > 0 ? "warning" : "success"}
           loading={unread.isLoading}
           error={unread.error}
           onRetry={unread.refetch}
           value={formatNumber(unreadCount)}
-          hint="Not opened by the recipient"
+          hint={t("Not opened by the recipient")}
         />
         <StatCard
-          label="Read"
+          label={t("Read")}
           icon={CheckCheck}
           loading={total.isLoading}
           error={total.error ?? unread.error}
           onRetry={() => void Promise.all([total.refetch(), unread.refetch()])}
           value={formatNumber(Math.max(totalCount - unreadCount, 0))}
-          hint="Opened by the recipient"
+          hint={t("Opened by the recipient")}
         />
         <StatCard
-          label="Unread share"
+          label={t("Unread share")}
           icon={Users}
           loading={total.isLoading || unread.isLoading}
           error={total.error ?? unread.error}
           onRetry={() => void Promise.all([total.refetch(), unread.refetch()])}
           value={formatPercent(totalCount > 0 ? (unreadCount / totalCount) * 100 : 0)}
-          hint="Unread ÷ all notifications"
+          hint={t("Unread ÷ all notifications")}
         />
       </StatGrid>
 
-      <ListCard title="Delivery log" description="Newest first">
+      <ListCard title={t("Delivery log")} description={t("Newest first")}>
         <FilterBar onReset={list.reset} canReset={list.isFiltered}>
           <SelectFilter
-            label="Audience"
-            allLabel="Everyone"
+            label={t("Audience")}
+            allLabel={t("Everyone")}
             value={filters.mine ? "MINE" : filters.audience}
             options={[
-              { value: "MINE", label: "My admin inbox" },
-              { value: "ADMIN", label: `Admin team${summary.data ? ` · ${summary.data.unread.ADMIN} unread` : ""}` },
-              { value: "PSYCHOLOGIST", label: `Clinicians${summary.data ? ` · ${summary.data.unread.PSYCHOLOGIST} unread` : ""}` },
-              { value: "PATIENT", label: `Patients${summary.data ? ` · ${summary.data.unread.PATIENT} unread` : ""}` },
+              { value: "MINE", label: t("My admin inbox") },
+              { value: "ADMIN", label: `${t("Admin team")}${summary.data ? ` · ${t("{count} unread", { count: summary.data.unread.ADMIN })}` : ""}` },
+              { value: "PSYCHOLOGIST", label: `${t("Clinicians")}${summary.data ? ` · ${t("{count} unread", { count: summary.data.unread.PSYCHOLOGIST })}` : ""}` },
+              { value: "PATIENT", label: `${t("Patients")}${summary.data ? ` · ${t("{count} unread", { count: summary.data.unread.PATIENT })}` : ""}` },
             ]}
             onChange={(v) => update(v === "MINE" ? { mine: true, audience: undefined } : { mine: undefined, audience: v as NotificationAudience | undefined })}
           />
           <SelectFilter
-            label="Type"
+            label={t("Type")}
             value={filters.type}
-            options={optionsFrom(NOTIFICATION_TYPES)}
+            options={optionsFrom(NOTIFICATION_TYPES, TYPE_LABEL)}
             onChange={(v) => update({ type: v as NotificationType })}
           />
           <SelectFilter
-            label="State"
-            allLabel="All notifications"
+            label={t("State")}
+            allLabel={t("All notifications")}
             value={filters.read === undefined ? undefined : String(filters.read)}
             options={[
-              { value: "false", label: "Unread" },
-              { value: "true", label: "Read" },
+              { value: "false", label: t("Unread") },
+              { value: "true", label: t("Read") },
             ]}
             onChange={(v) => update({ read: v === undefined ? undefined : v === "true" })}
           />
           <DateRangeFilter
             value={{ from: filters.from }}
             onChange={(r) => update({ from: r.from })}
-            allLabel="Any send date"
+            allLabel={t("Any send date")}
           />
         </FilterBar>
         <DataTable
@@ -324,7 +341,7 @@ export function NotificationsView() {
           isLoading={q.isLoading}
           error={q.error}
           onRetry={q.refetch}
-          emptyTitle={list.isFiltered ? "No notifications match these filters" : "No notifications sent yet"}
+          emptyTitle={list.isFiltered ? t("No notifications match these filters") : t("No notifications sent yet")}
         />
         {q.data && (
           <Pagination
@@ -343,9 +360,9 @@ export function NotificationsView() {
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title="Delete this notification from your inbox?"
-        description="It disappears from your inbox and from this list. Notifications sent to clinicians, patients and other administrators cannot be deleted."
-        confirmLabel="Delete"
+        title={t("Delete this notification from your inbox?")}
+        description={t("It disappears from your inbox and from this list. Notifications sent to clinicians, patients and other administrators cannot be deleted.")}
+        confirmLabel={t("Delete")}
         destructive
         isPending={remove.isPending}
         onConfirm={async () => {

@@ -1,7 +1,13 @@
 // Run with: node --test src/lib/licence.test.mjs   (Node 22.6+ strips the TypeScript types itself; no extra dependency)
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { expiryError, minExpiryDate, verifiedMessage } from "./licence.ts";
+import { expiryError as expiryErrorIn, minExpiryDate, verifiedMessage as verifiedMessageIn } from "./licence.ts";
+import { makeT } from "../i18n/translate.ts";
+
+const en = makeT("en");
+const fr = makeT("fr");
+const expiryError = (value, today) => expiryErrorIn(value, today, en);
+const verifiedMessage = (status) => verifiedMessageIn(status, en);
 
 describe("expiryError", () => {
   it("accepts an empty date, which means unknown", () => {
@@ -32,5 +38,12 @@ describe("verifiedMessage", () => {
   it("keeps the usual text when the account is active or unknown", () => {
     assert.equal(verifiedMessage("ACTIVE"), "License verification recorded");
     assert.equal(verifiedMessage(undefined), "License verification recorded");
+  });
+});
+
+describe("in French", () => {
+  it("builds the sentence in French", () => {
+    assert.equal(expiryErrorIn("2026-01-01", new Date(2026, 11, 24), fr), "La date d’expiration doit être dans le futur.");
+    assert.equal(verifiedMessageIn("ACTIVE", fr), "Vérification de licence enregistrée");
   });
 });

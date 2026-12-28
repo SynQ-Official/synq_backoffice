@@ -9,8 +9,9 @@ import { EmptyState, ErrorState } from "@/components/admin/shared/states";
 import { RiskBadge, SlaBadge, StatusBadge } from "@/components/admin/shared/status-badge";
 import { useApiQuery } from "@/hooks/admin/use-api-query";
 import { alertsApi, crisisApi } from "@/lib/api/clinical";
-import { ALERT_STATUS_META } from "@/lib/constants/status";
+import { ALERT_STATUS_META, ALERT_TYPE_META, TRIGGER_META } from "@/lib/constants/status";
 import { formatRelative, humanize, patientRef } from "@/lib/formatters";
+import { useT } from "@/i18n/I18nProvider";
 
 function Panel({
   title,
@@ -23,6 +24,7 @@ function Panel({
   count?: number;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <Card className="flex min-w-0 flex-col">
       <div className="flex items-center justify-between gap-2 border-b px-5 py-3">
@@ -33,7 +35,7 @@ function Panel({
           )}
         </h3>
         <Link href={href} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-          View all <ArrowRight className="size-3" />
+          {t("View all")} <ArrowRight className="size-3" />
         </Link>
       </div>
       <div className="flex-1">{children}</div>
@@ -72,15 +74,16 @@ function Row({ primary, secondary, trailing, href }: { primary: ReactNode; secon
 }
 
 export function PendingCrisesPanel() {
+  const t = useT();
   const q = useApiQuery(["crisis-events", "dashboard-pending"], () => crisisApi.list({ status: "PENDING", limit: 6 }));
   return (
-    <Panel title="Crises awaiting action" href="/admin/crisis-events" count={q.data?.total}>
+    <Panel title={t("Crises awaiting action")} href="/admin/crisis-events" count={q.data?.total}>
       {q.error ? (
         <ErrorState error={q.error} onRetry={q.refetch} compact />
       ) : !q.data ? (
         <PanelSkeleton />
       ) : q.data.data.length === 0 ? (
-        <EmptyState compact title="No pending crises" description="Every detected crisis has been taken in charge." />
+        <EmptyState compact title={t("No pending crises")} description={t("Every detected crisis has been taken in charge.")} />
       ) : (
         <ul className="divide-y">
           {q.data.data.map((c) => (
@@ -93,7 +96,7 @@ export function PendingCrisesPanel() {
                   <RiskBadge level={c.detectedRiskLevel} />
                 </>
               }
-              secondary={`${humanize(c.triggerType)} · ${formatRelative(c.createdAt)}`}
+              secondary={`${t(TRIGGER_META[c.triggerType]?.label ?? humanize(c.triggerType))} · ${formatRelative(c.createdAt)}`}
               trailing={<SlaBadge breached={c.slaBreached} />}
             />
           ))}
@@ -104,15 +107,16 @@ export function PendingCrisesPanel() {
 }
 
 export function OpenAlertsPanel() {
+  const t = useT();
   const q = useApiQuery(["clinical-alerts", "dashboard-open"], () => alertsApi.list({ status: "OPEN", limit: 6 }));
   return (
-    <Panel title="Open clinical alerts" href="/admin/clinical-alerts" count={q.data?.total}>
+    <Panel title={t("Open clinical alerts")} href="/admin/clinical-alerts" count={q.data?.total}>
       {q.error ? (
         <ErrorState error={q.error} onRetry={q.refetch} compact />
       ) : !q.data ? (
         <PanelSkeleton />
       ) : q.data.data.length === 0 ? (
-        <EmptyState compact title="No open alerts" />
+        <EmptyState compact title={t("No open alerts")} />
       ) : (
         <ul className="divide-y">
           {q.data.data.map((a) => (
@@ -125,7 +129,7 @@ export function OpenAlertsPanel() {
                   <RiskBadge level={a.severity} />
                 </>
               }
-              secondary={`${humanize(a.type)} · ${a.routedTo ? `Routed to ${a.routedTo.firstName} ${a.routedTo.lastName}` : "Unrouted"}`}
+              secondary={`${t(ALERT_TYPE_META[a.type]?.label ?? humanize(a.type))} · ${a.routedTo ? t("Routed to {name}", { name: `${a.routedTo.firstName} ${a.routedTo.lastName}` }) : t("Unrouted")}`}
               trailing={a.slaBreached ? <SlaBadge breached /> : <StatusBadge value={a.status} meta={ALERT_STATUS_META} />}
             />
           ))}

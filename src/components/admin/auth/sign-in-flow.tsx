@@ -7,8 +7,12 @@ import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Info, Lock, ShieldChec
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { useT } from "@/i18n/I18nProvider";
+import { msg } from "@/i18n/translate";
 import { authApi, AuthError } from "@/lib/api/auth";
+import { errorText } from "@/lib/api/client";
 import { homePathFor } from "@/lib/permissions";
 import type { AdminPrincipal } from "@/types/admin";
 import { OtpField } from "./otp-field";
@@ -27,8 +31,8 @@ function formatRecoveryCode(value: string): string {
 }
 
 const REASON_MESSAGES: Record<string, { tone: "info" | "warning"; text: string }> = {
-  expired: { tone: "warning", text: "Your session expired. Please sign in again." },
-  signed_out: { tone: "info", text: "You have been signed out." },
+  expired: { tone: "warning", text: msg("Your session expired. Please sign in again.") },
+  signed_out: { tone: "info", text: msg("You have been signed out.") },
 };
 
 function safeNext(next: string | null): string | null {
@@ -51,6 +55,7 @@ function Alert({ tone, children }: { tone: "error" | "warning" | "info"; childre
 }
 
 export function SignInFlow() {
+  const t = useT();
   const router = useRouter();
   const params = useSearchParams();
   const reason = REASON_MESSAGES[params.get("reason") ?? ""];
@@ -75,8 +80,8 @@ export function SignInFlow() {
   const submitCredentials = async (e: FormEvent) => {
     e.preventDefault();
     const errors: typeof fieldErrors = {};
-    if (!EMAIL_RE.test(email.trim())) errors.email = "Enter a valid email address.";
-    if (!password) errors.password = "Enter your password.";
+    if (!EMAIL_RE.test(email.trim())) errors.email = msg("Enter a valid email address.");
+    if (!password) errors.password = msg("Enter your password.");
     setFieldErrors(errors);
     if (Object.keys(errors).length) return;
 
@@ -128,7 +133,8 @@ export function SignInFlow() {
   return (
     <div className="relative flex min-h-dvh flex-col bg-background">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,var(--glow),transparent_70%)]" aria-hidden />
-      <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
+      <div className="absolute right-4 top-4 z-10 flex items-center gap-1 sm:right-6 sm:top-6">
+        <LanguageSwitcher />
         <ThemeToggle />
       </div>
 
@@ -136,23 +142,23 @@ export function SignInFlow() {
         <div className="w-full max-w-[380px] space-y-8">
           <div className="flex flex-col items-center gap-3 text-center">
             <AuthLogo />
-            <span className="text-sm font-semibold tracking-tight text-foreground">SynQ Admin</span>
+            <span className="text-sm font-semibold tracking-tight text-foreground">{t("SynQ Admin")}</span>
           </div>
 
           <div className="space-y-6 rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
-            {step !== "credentials" && <StepIndicator current={stepIndex} steps={["Credentials", step === "setup" ? "Enrol 2FA" : "Verification"]} />}
+            {step !== "credentials" && <StepIndicator current={stepIndex} steps={[t("Credentials"), step === "setup" ? t("Enrol 2FA") : t("Verification")]} />}
 
             {step === "credentials" && (
               <>
                 <div className="space-y-1.5">
-                  <h1 className="text-xl font-semibold tracking-tight">Sign in</h1>
-                  <p className="text-sm text-muted-foreground">Use your SynQ admin account.</p>
+                  <h1 className="text-xl font-semibold tracking-tight">{t("Sign in")}</h1>
+                  <p className="text-sm text-muted-foreground">{t("Use your SynQ admin account.")}</p>
                 </div>
-                {reason && !error && <Alert tone={reason.tone}>{reason.text}</Alert>}
-                {error && <Alert tone="error">{error}</Alert>}
+                {reason && !error && <Alert tone={reason.tone}>{t(reason.text)}</Alert>}
+                {error && <Alert tone="error">{errorText(error, t)}</Alert>}
                 <form onSubmit={submitCredentials} className="space-y-4" noValidate>
                   <div className="space-y-1.5">
-                    <Label htmlFor="email">Email</Label>
+                    <Label htmlFor="email">{t("Email")}</Label>
                     <Input
                       id="email"
                       type="email"
@@ -168,12 +174,12 @@ export function SignInFlow() {
                     />
                     {fieldErrors.email && (
                       <p id="email-error" className="text-xs text-destructive">
-                        {fieldErrors.email}
+                        {t(fieldErrors.email)}
                       </p>
                     )}
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="password">Password</Label>
+                    <Label htmlFor="password">{t("Password")}</Label>
                     <div className="relative">
                       <Input
                         id="password"
@@ -194,29 +200,29 @@ export function SignInFlow() {
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
                         className="absolute right-1.5 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-label={showPassword ? t("Hide password") : t("Show password")}
                       >
                         {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                       </button>
                     </div>
                     {capsLock && (
                       <p id="caps-warning" className="flex items-center gap-1.5 text-xs text-warning">
-                        <TriangleAlert className="size-3.5" aria-hidden /> Caps Lock is on
+                        <TriangleAlert className="size-3.5" aria-hidden /> {t("Caps Lock is on")}
                       </p>
                     )}
                     {fieldErrors.password && (
                       <p id="password-error" className="text-xs text-destructive">
-                        {fieldErrors.password}
+                        {t(fieldErrors.password)}
                       </p>
                     )}
                   </div>
                   <Button type="submit" className="group h-11 w-full text-[15px]" loading={pending}>
-                    Continue
+                    {t("Continue")}
                     {!pending && <ArrowRight className="transition-transform group-hover:translate-x-0.5" />}
                   </Button>
                   <p className="text-center text-xs">
                     <Link href="/forgot-password" className="font-medium text-primary underline-offset-4 hover:underline">
-                      Forgot your password?
+                      {t("Forgot your password?")}
                     </Link>
                   </p>
                 </form>
@@ -229,22 +235,22 @@ export function SignInFlow() {
                   <span className="grid size-11 place-items-center rounded-xl bg-primary-soft text-primary ring-1 ring-inset ring-primary/15">
                     <Smartphone className="size-5" aria-hidden />
                   </span>
-                  <h1 className="pt-3 text-2xl font-semibold tracking-tight">Two-factor verification</h1>
+                  <h1 className="pt-3 text-2xl font-semibold tracking-tight">{t("Two-factor verification")}</h1>
                   <p className="text-sm text-muted-foreground">
                     {useRecoveryCode
-                      ? "Enter one of the recovery codes saved at setup. Each code works once."
-                      : "Enter the 6-digit code from your authenticator app."}
+                      ? t("Enter one of the recovery codes saved at setup. Each code works once.")
+                      : t("Enter the 6-digit code from your authenticator app.")}
                   </p>
                 </div>
-                {error && <Alert tone="error">{error}</Alert>}
+                {error && <Alert tone="error">{errorText(error, t)}</Alert>}
                 {useRecoveryCode ? (
                   <div className="space-y-1.5">
-                    <Label htmlFor="recovery-code">Recovery code</Label>
+                    <Label htmlFor="recovery-code">{t("Recovery code")}</Label>
                     <Input
                       id="recovery-code"
                       autoFocus
                       autoComplete="one-time-code"
-                      placeholder="XXXX-XXXX"
+                      placeholder={t("XXXX-XXXX")}
                       value={recoveryInput}
                       onChange={(e) => setRecoveryInput(formatRecoveryCode(e.target.value))}
                       disabled={pending}
@@ -261,7 +267,7 @@ export function SignInFlow() {
                     loading={pending}
                     disabled={useRecoveryCode ? !RECOVERY_RE.test(recoveryInput) : code.length !== 6}
                   >
-                    Verify and continue
+                    {t("Verify and continue")}
                   </Button>
                   <Button
                     variant="link"
@@ -272,10 +278,10 @@ export function SignInFlow() {
                     }}
                     disabled={pending}
                   >
-                    {useRecoveryCode ? "Use the authenticator code instead" : "Lost your authenticator? Use a recovery code"}
+                    {useRecoveryCode ? t("Use the authenticator code instead") : t("Lost your authenticator? Use a recovery code")}
                   </Button>
                   <Button variant="ghost" className="w-full" onClick={backToCredentials} disabled={pending}>
-                    <ArrowLeft /> Use a different account
+                    <ArrowLeft /> {t("Use a different account")}
                   </Button>
                 </div>
               </>
@@ -286,12 +292,12 @@ export function SignInFlow() {
                 <div className="space-y-3">
                   <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary-soft/70 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-primary">
                     <ShieldCheck className="size-3.5" aria-hidden />
-                    Secure sign-in
+                    {t("Secure sign-in")}
                   </span>
                   <div className="space-y-1.5">
-                    <h1 className="text-2xl font-semibold tracking-tight text-foreground">Set up two-factor authentication</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("Set up two-factor authentication")}</h1>
                     <p className="text-sm leading-relaxed text-muted-foreground">
-                      Two-factor authentication is required for admin accounts. Enrol your authenticator app to keep access protected and auditable.
+                      {t("Two-factor authentication is required for admin accounts. Enrol your authenticator app to keep access protected and auditable.")}
                     </p>
                   </div>
                 </div>
@@ -301,7 +307,7 @@ export function SignInFlow() {
           </div>
 
           <p className="flex items-center justify-center gap-1.5 text-xs text-subtle-foreground">
-            <Lock className="size-3" aria-hidden /> Secure, audited access
+            <Lock className="size-3" aria-hidden /> {t("Secure, audited access")}
           </p>
         </div>
       </main>

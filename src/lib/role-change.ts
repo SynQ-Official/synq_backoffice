@@ -1,3 +1,5 @@
+import type { T } from "../i18n/translate.ts";
+
 /** One open alert that blocks a clinician from leaving the clinical roles: ids, labels and the patient code only. */
 export interface OpenAlertRef {
   id: string;
@@ -39,12 +41,12 @@ export function openAlertsOf(payload: unknown): OpenAlerts {
 const count = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0);
 
 /** The success toast of a clinician update: the handover counts are named only when they are not zero. */
-export function roleChangeToast(result: { primariesHandedOver?: unknown; patientsWithoutPrimary?: unknown }): string {
+export function roleChangeToast(result: { primariesHandedOver?: unknown; patientsWithoutPrimary?: unknown }, t: T): string {
   const handed = count(result.primariesHandedOver);
   const without = count(result.patientsWithoutPrimary);
   return [
-    "Clinician updated",
-    ...(handed > 0 ? [` · ${handed} patient(s) passed to another clinician`] : []),
-    ...(without > 0 ? [` · ${without} patient(s) without a primary clinician`] : []),
-  ].join("");
+    t("Clinician updated"),
+    ...(handed > 0 ? [t("{count} patient(s) passed to another clinician", { count: handed })] : []),
+    ...(without > 0 ? [t("{count} patient(s) without a primary clinician", { count: without })] : []),
+  ].join(" · ");
 }

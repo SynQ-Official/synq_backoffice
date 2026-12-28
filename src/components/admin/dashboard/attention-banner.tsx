@@ -8,6 +8,7 @@ import { useAlertCounts, useCrisisCounts } from "@/hooks/admin/use-queue-counts"
 import { attentionItems, attentionState, readCounter } from "@/lib/counters";
 import { formatNumber } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/I18nProvider";
 
 /**
  * Top-of-dashboard triage strip: every counter that needs a human now, each
@@ -15,6 +16,7 @@ import { cn } from "@/lib/utils";
  * which is never shown while a counter has failed.
  */
 export function AttentionBanner() {
+  const t = useT();
   const crisis = useCrisisCounts({ live: true });
   const alerts = useAlertCounts({ live: true });
   if (!crisis.enabled && !alerts.enabled) return null;
@@ -26,7 +28,7 @@ export function AttentionBanner() {
   const alertBreached = readCounter(alerts.breached);
   const counters = [...(crisis.enabled ? [critical, pending, crisisBreached] : []), ...(alerts.enabled ? [unrouted, alertBreached] : [])];
 
-  const items = attentionItems({ critical, pending, crisisBreached, unrouted, alertBreached });
+  const items = attentionItems({ critical, pending, crisisBreached, unrouted, alertBreached }, t);
 
   const state = attentionState(counters, items.length);
 
@@ -36,8 +38,8 @@ export function AttentionBanner() {
     return (
       <div className="flex items-center gap-3 rounded-xl border border-success-border bg-success-soft px-4 py-3 text-[13px] text-success">
         <CircleCheck className="size-4 shrink-0" aria-hidden />
-        <span className="font-medium">All clear.</span>
-        <span className="text-success/80">No pending crisis, unrouted alert or SLA breach right now.</span>
+        <span className="font-medium">{t("All clear.")}</span>
+        <span className="text-success/80">{t("No pending crisis, unrouted alert or SLA breach right now.")}</span>
       </div>
     );
   }
@@ -53,7 +55,7 @@ export function AttentionBanner() {
   const urgent = items.some((i) => i.tone === "danger");
   return (
     <section
-      aria-label="Needs attention"
+      aria-label={t("Needs attention")}
       className={cn(
         "flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center",
         urgent ? "border-destructive-border bg-destructive-soft" : "border-warning-border bg-warning-soft",
@@ -62,7 +64,7 @@ export function AttentionBanner() {
       {items.length > 0 && (
         <p className={cn("flex shrink-0 items-center gap-2 text-[13px] font-semibold", urgent ? "text-destructive" : "text-warning")}>
           <Siren className="size-4" aria-hidden />
-          Needs attention
+          {t("Needs attention")}
         </p>
       )}
       {items.length > 0 && (
@@ -85,9 +87,9 @@ export function AttentionBanner() {
       {state === "error" && (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-[13px] text-warning">
           <TriangleAlert className="size-4 shrink-0" aria-hidden />
-          <span>Some counters could not be loaded. Check the queues directly.</span>
+          <span>{t("Some counters could not be loaded. Check the queues directly.")}</span>
           <Button type="button" variant="outline" size="sm" onClick={retry}>
-            Retry
+            {t("Retry")}
           </Button>
         </div>
       )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { useT } from "@/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,7 +24,7 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "Confirm",
+  confirmLabel,
   destructive,
   reason,
   confirmDisabled,
@@ -44,6 +45,7 @@ export function ConfirmDialog({
   isPending?: boolean;
   children?: ReactNode;
 }) {
+  const t = useT();
   const [value, setValue] = useState("");
   const trimmed = value.trim();
   const reasonMissing = !!reason && reason.required !== false && trimmed.length === 0;
@@ -85,7 +87,7 @@ export function ConfirmDialog({
               autoFocus
             />
             <div className="flex justify-between text-xs text-muted-foreground">
-              <span>Recorded in the admin audit log.</span>
+              <span>{t("Recorded in the admin audit log.")}</span>
               {reason.maxLength && (
                 <span className={tooLong ? "text-destructive" : undefined}>
                   {value.length}/{reason.maxLength}
@@ -96,7 +98,7 @@ export function ConfirmDialog({
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => close(false)} disabled={isPending}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             variant={destructive ? "destructive" : "default"}
@@ -104,7 +106,7 @@ export function ConfirmDialog({
             loading={isPending}
             disabled={reasonMissing || tooLong || confirmDisabled}
           >
-            {confirmLabel}
+            {confirmLabel ?? t("Confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

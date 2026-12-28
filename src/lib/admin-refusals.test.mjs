@@ -1,7 +1,12 @@
 // Run with: node --test src/lib/admin-refusals.test.mjs
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { refusalFor } from "./admin-refusals.ts";
+import { refusalFor as refusalForIn } from "./admin-refusals.ts";
+import { makeT } from "../i18n/translate.ts";
+
+const en = makeT("en");
+const fr = makeT("fr");
+const refusalFor = (code, payload) => refusalForIn(code, payload, en);
 
 describe("refusalFor", () => {
   it("names the clinic requirement and suspension", () => {
@@ -28,5 +33,11 @@ describe("refusalFor", () => {
   it("leaves other codes to the API message", () => {
     assert.equal(refusalFor("SOMETHING_ELSE"), null);
     assert.equal(refusalFor(undefined), null);
+  });
+});
+
+describe("in French", () => {
+  it("builds the sentence in French", () => {
+    assert.equal(refusalForIn("PATIENTS_STILL_IN_CLINIC", { assignments: 1, openAlerts: 2 }, fr)?.description, "Transférez 1 suivi de patient et 2 alertes ouvertes avant de changer de clinique.");
   });
 });

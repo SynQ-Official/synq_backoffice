@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { useT } from "@/i18n/I18nProvider";
 import { Activity, ArrowLeft, LayoutDashboard, Lock, ScrollText, ShieldCheck } from "lucide-react";
 
 function PulseLine() {
@@ -25,6 +26,7 @@ function PulseLine() {
 }
 
 export default function NotFound() {
+  const t = useT();
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-background px-4 py-12 sm:px-6">
       <div
@@ -36,7 +38,7 @@ export default function NotFound() {
       <div className="relative w-full max-w-lg space-y-8 text-center">
         <p className="inline-flex items-center gap-2 rounded-full border bg-card/80 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
           <Activity className="size-3.5 text-primary" aria-hidden />
-          Clinical platform · Audited workspace
+          {t("Clinical platform · Audited workspace")}
         </p>
 
         {/* Brand focal point — larger than the 44px header mark */}
@@ -55,10 +57,9 @@ export default function NotFound() {
 
         <div className="space-y-2">
           <p className="text-7xl font-bold tabular-nums tracking-tight text-foreground">404</p>
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">No record of this page</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{t("No record of this page")}</h1>
           <p className="mx-auto max-w-md text-sm leading-6 text-muted-foreground">
-            The page you are looking for does not exist or was moved. Your workspace and clinical data are
-            unaffected.
+            {t("The page you are looking for does not exist or was moved. Your workspace and clinical data are unaffected.")}
           </p>
         </div>
 
@@ -68,26 +69,26 @@ export default function NotFound() {
             className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary-hover"
           >
             <LayoutDashboard className="size-4" aria-hidden />
-            Return to dashboard
+            {t("Return to dashboard")}
           </Link>
           <Link
             href="/"
             className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border bg-card px-5 text-sm font-medium text-foreground transition hover:bg-secondary"
           >
             <ArrowLeft className="size-4" aria-hidden />
-            Go to home
+            {t("Go to home")}
           </Link>
         </div>
 
         <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-subtle-foreground">
           <span className="flex items-center gap-1.5">
-            <Lock className="size-3" aria-hidden /> Encrypted session
+            <Lock className="size-3" aria-hidden /> {t("Encrypted session")}
           </span>
           <span className="flex items-center gap-1.5">
-            <ScrollText className="size-3" aria-hidden /> Every access is audited
+            <ScrollText className="size-3" aria-hidden /> {t("Every access is audited")}
           </span>
           <span className="flex items-center gap-1.5">
-            <ShieldCheck className="size-3" aria-hidden /> Restricted system
+            <ShieldCheck className="size-3" aria-hidden /> {t("Restricted system")}
           </span>
         </footer>
       </div>

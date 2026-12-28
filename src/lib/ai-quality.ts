@@ -1,3 +1,5 @@
+import { msg } from "../i18n/translate.ts";
+
 /** AI Quality Center (Lumina P2.08): types and pure display helpers. English only. */
 
 export type LuminaSurface = "CHECKIN" | "ACTIVITY" | "JOURNAL_SYNTHESIS" | "INSIGHT";
@@ -55,10 +57,10 @@ export interface DecisionRow {
 }
 
 export const SURFACE_LABEL: Record<LuminaSurface, string> = {
-  CHECKIN: "Smart check-in",
-  ACTIVITY: "Lumina activities",
-  JOURNAL_SYNTHESIS: "Journal synthesis",
-  INSIGHT: "Clinician insights",
+  CHECKIN: msg("Smart check-in"),
+  ACTIVITY: msg("Lumina activities"),
+  JOURNAL_SYNTHESIS: msg("Journal synthesis"),
+  INSIGHT: msg("Clinician insights"),
 };
 
 /** 0.125 -> "12.5%", null -> "—". */

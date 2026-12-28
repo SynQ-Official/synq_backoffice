@@ -1,7 +1,12 @@
 // Run with: node --test src/lib/clinician-form.test.mjs
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { clinicianPayload } from "./clinician-form.ts";
+import { clinicianPayload as clinicianPayloadIn } from "./clinician-form.ts";
+import { makeT } from "../i18n/translate.ts";
+
+const en = makeT("en");
+const fr = makeT("fr");
+const clinicianPayload = (value, phoneOk) => clinicianPayloadIn(value, phoneOk, en);
 
 // The app's phone check is injected: this stub accepts numbers that start with + and have 8 or more digits.
 const phoneOk = (raw) => raw.startsWith("+") && raw.replace(/\D/g, "").length >= 8;
@@ -33,5 +38,11 @@ describe("clinicianPayload (create a clinician, admin only)", () => {
   it("caps the names and the licence number", () => {
     assert.equal(payload({ firstName: "a".repeat(81) }).errors.firstName, "Maximum 80 characters.");
     assert.equal(payload({ licenseNumber: "x".repeat(65) }).errors.licenseNumber, "Maximum 64 characters.");
+  });
+});
+
+describe("in French", () => {
+  it("builds the sentence in French", () => {
+    assert.equal(clinicianPayloadIn(draft({ clinicId: "" }), phoneOk, fr).errors.clinicId, "Choisissez la clinique.");
   });
 });

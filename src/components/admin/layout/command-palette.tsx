@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
+import { useT } from "@/i18n/I18nProvider";
 import { CornerDownLeft, Loader2, LogOut, Monitor, Moon, Search, Sun, UserRound } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useAdminSession } from "@/components/admin/providers/admin-session-provider";
@@ -21,8 +22,8 @@ const groupClass =
 function useDebounced<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(timer);
   }, [value, delay]);
   return debounced;
 }
@@ -46,6 +47,7 @@ export function useCommandPaletteShortcut(onOpen: () => void) {
  * (nickname / email) so it scales to any number of accounts.
  */
 export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const t = useT();
   const router = useRouter();
   const { can, signOut } = useAdminSession();
   const groups = useVisibleNavigation();
@@ -68,33 +70,33 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   };
 
   const needle = query.trim().toLowerCase();
-  const pages = groups.flatMap((g) => g.items.map((item) => ({ ...item, group: g.label }))).filter(
+  const pages = groups.flatMap((g) => g.items.map((item) => ({ ...item, label: t(item.label), group: t(g.label) }))).filter(
     (item) => !needle || item.label.toLowerCase().includes(needle) || item.group.toLowerCase().includes(needle),
   );
 
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(true) : close())}>
       <DialogContent hideClose className="top-[18%] max-w-xl translate-y-0 gap-0 overflow-hidden p-0">
-        <DialogTitle className="sr-only">Command palette</DialogTitle>
+        <DialogTitle className="sr-only">{t("Command palette")}</DialogTitle>
         <Command shouldFilter={false} loop className="flex flex-col">
           <div className="flex items-center gap-2.5 border-b px-4">
             <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             <Command.Input
               value={query}
               onValueChange={setQuery}
-              placeholder={can("users.list") ? "Jump to a page or search patients by nickname / email…" : "Jump to a page…"}
+              placeholder={can("users.list") ? t("Jump to a page or search patients by nickname / email…") : t("Jump to a page…")}
               className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-subtle-foreground"
             />
-            {patients.isFetching && canSearch && <Loader2 className="size-4 animate-spin text-subtle-foreground" aria-label="Searching" />}
+            {patients.isFetching && canSearch && <Loader2 className="size-4 animate-spin text-subtle-foreground" aria-label={t("Searching")} />}
             <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">ESC</kbd>
           </div>
           <Command.List className="scrollbar-thin max-h-[min(60vh,420px)] overflow-y-auto py-1">
             <Command.Empty className="px-4 py-10 text-center text-[13px] text-muted-foreground">
-              {canSearch && patients.isLoading ? "Searching patients…" : "No matching pages or patients."}
+              {canSearch && patients.isLoading ? t("Searching patients…") : t("No matching pages or patients.")}
             </Command.Empty>
 
             {canSearch && (patients.data?.data.length ?? 0) > 0 && (
-              <Command.Group heading={`Patients · ${patients.data?.total ?? 0} match${patients.data?.total === 1 ? "" : "es"}`} className={groupClass}>
+              <Command.Group heading={t.n(patients.data?.total ?? 0, "Patients · {count} match", "Patients · {count} matches")} className={groupClass}>
                 {patients.data?.data.map((u) => (
                   <Command.Item key={u.id} value={`patient-${u.id}`} onSelect={() => go(`/admin/users/${u.id}`)} className={itemClass}>
                     <UserRound />
@@ -103,7 +105,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                       <span className="ml-2 truncate text-muted-foreground">{u.nickname}</span>
                     </span>
                     <span className="hidden text-xs text-subtle-foreground sm:inline">
-                      {u.lastActiveAt ? formatRelative(u.lastActiveAt) : "Never active"}
+                      {u.lastActiveAt ? formatRelative(u.lastActiveAt) : t("Never active")}
                     </span>
                     <RiskBadge level={u.riskLevel} />
                   </Command.Item>
@@ -111,14 +113,14 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                 {(patients.data?.total ?? 0) > (patients.data?.data.length ?? 0) && (
                   <Command.Item value="patient-all" onSelect={() => go(`/admin/users?search=${encodeURIComponent(term)}`)} className={itemClass}>
                     <Search />
-                    <span className="text-primary">See all {patients.data?.total} results in Users</span>
+                    <span className="text-primary">{t("See all {total} results in Users", { total: patients.data?.total ?? 0 })}</span>
                   </Command.Item>
                 )}
               </Command.Group>
             )}
 
             {pages.length > 0 && (
-              <Command.Group heading="Pages" className={groupClass}>
+              <Command.Group heading={t("Pages")} className={groupClass}>
                 {pages.map((item) => (
                   <Command.Item key={item.href} value={`page-${item.href}`} onSelect={() => go(item.href)} className={itemClass}>
                     <item.icon />
@@ -130,18 +132,18 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
             )}
 
             {!needle && (
-              <Command.Group heading="Preferences" className={groupClass}>
+              <Command.Group heading={t("Preferences")} className={groupClass}>
                 <Command.Item value="theme-light" onSelect={() => { setTheme("light"); close(); }} className={itemClass}>
-                  <Sun /> Light theme
+                  <Sun /> {t("Light theme")}
                 </Command.Item>
                 <Command.Item value="theme-dark" onSelect={() => { setTheme("dark"); close(); }} className={itemClass}>
-                  <Moon /> Dark theme
+                  <Moon /> {t("Dark theme")}
                 </Command.Item>
                 <Command.Item value="theme-system" onSelect={() => { setTheme("system"); close(); }} className={itemClass}>
-                  <Monitor /> Match system theme
+                  <Monitor /> {t("Match system theme")}
                 </Command.Item>
                 <Command.Item value="sign-out" onSelect={() => { close(); void signOut(); }} className={itemClass}>
-                  <LogOut /> Sign out
+                  <LogOut /> {t("Sign out")}
                 </Command.Item>
               </Command.Group>
             )}
@@ -149,15 +151,15 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
           <div className="flex items-center gap-4 border-t bg-muted/40 px-4 py-2 text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1">
               <kbd className="rounded border bg-card px-1 font-mono">↑</kbd>
-              <kbd className="rounded border bg-card px-1 font-mono">↓</kbd> navigate
+              <kbd className="rounded border bg-card px-1 font-mono">↓</kbd> {t("navigate")}
             </span>
             <span className="flex items-center gap-1">
               <kbd className="rounded border bg-card px-1 font-mono">
                 <CornerDownLeft className="inline size-2.5" />
               </kbd>
-              open
+              {t("open")}
             </span>
-            {can("users.list") && <span className="ml-auto hidden sm:inline">Type 2+ characters to search patients</span>}
+            {can("users.list") && <span className="ml-auto hidden sm:inline">{t("Type 2+ characters to search patients")}</span>}
           </div>
         </Command>
       </DialogContent>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
+import { useT } from "@/i18n/I18nProvider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AdminSessionProvider } from "@/components/admin/providers/admin-session-provider";
 import { ErrorState } from "@/components/admin/shared/states";
@@ -16,6 +17,7 @@ function FullScreenMessage({ children }: { children: ReactNode }) {
 }
 
 export function AdminShell({ children }: { children: ReactNode }) {
+  const t = useT();
   // UI preference only (no session data in browser storage). The shell body is
   // rendered after the session check on the client, so this never affects hydration.
   const [collapsed, setCollapsed] = useState(() => {
@@ -54,13 +56,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
       fallback={
         <FullScreenMessage>
           <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-            <Loader2 className="size-4 animate-spin" /> Verifying your session…
+            <Loader2 className="size-4 animate-spin" /> {t("Verifying your session…")}
           </div>
         </FullScreenMessage>
       }
       renderError={(message, retry) => (
         <FullScreenMessage>
-          <ErrorState error={new Error(message)} title="The admin console couldn’t start" onRetry={retry} />
+          <ErrorState error={new Error(message)} title={t("The admin console couldn’t start")} onRetry={retry} />
         </FullScreenMessage>
       )}
     >

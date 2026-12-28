@@ -1,3 +1,4 @@
+import { msg } from "@/i18n/translate";
 import { humanize } from "@/lib/formatters";
 import type { BreakdownDatum } from "./breakdown-bar-chart";
 
@@ -25,7 +26,7 @@ export function countsToBreakdown(
       const color = colors[key];
       return {
         key,
-        label: typeof label === "string" ? label : label?.label ?? (key === "NONE" ? "Not set" : humanize(key)),
+        label: typeof label === "string" ? label : label?.label ?? (key === "NONE" ? msg("Not set") : humanize(key)),
         value: counts[key] ?? 0,
         color: typeof color === "string" ? color : color?.chart,
       };

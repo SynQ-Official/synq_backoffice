@@ -1,7 +1,14 @@
 // Run with: node --test src/lib/primary-clinician.test.mjs   (Node 22.6+ strips the TypeScript types itself; no extra dependency)
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { hasNoPrimaryWarning, primaryActionLabel, primaryMarker, primarySuccessMessage } from "./primary-clinician.ts";
+import { hasNoPrimaryWarning, primaryActionLabel as primaryActionLabelIn, primaryMarker as primaryMarkerIn, primarySuccessMessage as primarySuccessMessageIn } from "./primary-clinician.ts";
+import { makeT } from "../i18n/translate.ts";
+
+const en = makeT("en");
+const fr = makeT("fr");
+const primaryMarker = (row) => primaryMarkerIn(row, en);
+const primaryActionLabel = (status) => primaryActionLabelIn(status, en);
+const primarySuccessMessage = (status) => primarySuccessMessageIn(status, en);
 
 describe("primaryMarker", () => {
   it("marks an ACTIVE primary as Primary", () => {
@@ -44,5 +51,13 @@ describe("primarySuccessMessage", () => {
 
   it("confirms the primary clinician changed for an accepted clinician", () => {
     assert.equal(primarySuccessMessage("ACTIVE"), "Primary clinician updated");
+  });
+});
+
+describe("in French", () => {
+  it("builds the sentence in French", () => {
+    assert.equal(primaryMarkerIn({ status: "ACTIVE", isPrimary: true }, fr)?.label, "Référent");
+    assert.equal(primaryActionLabelIn("ACTIVE", fr), "Désigner comme référent");
+    assert.equal(primarySuccessMessageIn("ACTIVE", fr), "Clinicien référent mis à jour");
   });
 });

@@ -1,7 +1,12 @@
 // Run with: node --test src/lib/role-change.test.mjs   (Node 22.6+ strips the TypeScript types itself; no extra dependency)
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { openAlertsOf, roleChangeToast } from "./role-change.ts";
+import { openAlertsOf, roleChangeToast as roleChangeToastIn } from "./role-change.ts";
+import { makeT } from "../i18n/translate.ts";
+
+const en = makeT("en");
+const fr = makeT("fr");
+const roleChangeToast = (result) => roleChangeToastIn(result, en);
 
 const alert = (over = {}) => ({
   id: "al-1", type: "HIGH_RISK_JOURNAL", severity: "HIGH", status: "OPEN", triggeredAt: "2026-01-02T10:00:00.000Z", patientCode: "SQ-7", ...over,
@@ -59,5 +64,11 @@ describe("roleChangeToast", () => {
 
   it("ignores counts that are not non-negative numbers", () => {
     assert.equal(roleChangeToast({ primariesHandedOver: "4", patientsWithoutPrimary: -1 }), "Clinician updated");
+  });
+});
+
+describe("in French", () => {
+  it("builds the sentence in French", () => {
+    assert.equal(roleChangeToastIn({ patientsWithoutPrimary: 1 }, fr), "Clinicien mis à jour · 1 patient(s) sans clinicien référent");
   });
 });

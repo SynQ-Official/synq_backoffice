@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 
 type Emphasis = "default" | "success" | "warning" | "danger";
@@ -74,6 +75,7 @@ export function StatCard({
   active?: boolean;
   className?: string;
 }) {
+  const t = useT();
   const failed = !!error;
   // An unknown number is neither a warning nor a success.
   const tone: Emphasis = failed ? "default" : emphasis;
@@ -98,10 +100,10 @@ export function StatCard({
       </div>
       {failed ? (
         <div className="space-y-2">
-          <p className="text-[15px] font-medium text-muted-foreground">Unavailable</p>
+          <p className="text-[15px] font-medium text-muted-foreground">{t("Unavailable")}</p>
           {onRetry && (
-            <Button type="button" variant="outline" size="sm" aria-label={`Retry ${label}`} onClick={() => onRetry()}>
-              Retry
+            <Button type="button" variant="outline" size="sm" aria-label={t("Retry {label}", { label })} onClick={() => onRetry()}>
+              {t("Retry")}
             </Button>
           )}
         </div>

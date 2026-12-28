@@ -18,16 +18,18 @@ import { formatNumber } from "@/lib/formatters";
 import { ALERT_TYPES, RISK_LEVELS, type AlertStatus, type AlertType, type ClinicalAlert, type RiskLevel } from "@/types/admin";
 import { AlertDrawer, alertColumns } from "./alerts-parts";
 import { AlertsInsights } from "./alerts-insights";
+import { useT } from "@/i18n/I18nProvider";
 
 type Filters = Omit<AlertFilters, "page" | "limit">;
 
 const INITIAL: Filters = { status: "OPEN" };
 const URL_KEYS = ["status", "severity", "type", "unrouted", "sla_breached", "open", "from", "to"] as const satisfies readonly (keyof Filters)[];
-const columns = alertColumns();
 
 export function ClinicalAlertsView({ focus }: { focus?: string }) {
+  const t = useT();
   const list = useListState<Filters>(INITIAL, 20, { id: "clinical-alerts", urlKeys: URL_KEYS });
   const { filters, update } = list;
+  const columns = alertColumns(t);
   const prefs = useTablePrefs("clinical-alerts");
   const [selected, setSelected] = useState<ClinicalAlert | null>(null);
   // Deep link (e.g. from a notification): open the alert's drawer whatever the queue filter shows.
@@ -52,36 +54,36 @@ export function ClinicalAlertsView({ focus }: { focus?: string }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Clinical alerts"
-        description="Alerts raised by the rules engine for the care team. Rerouting an alert hands the SLA to the new assignee and is recorded in the audit log."
+        title={t("Clinical alerts")}
+        description={t("Alerts raised by the rules engine for the care team. Rerouting an alert hands the SLA to the new assignee and is recorded in the audit log.")}
       />
 
       <StatGrid>
         <StatCard
-          label="Open"
+          label={t("Open")}
           icon={BellRing}
           emphasis={(open ?? 0) > 0 ? "warning" : "success"}
           loading={totals.open.isLoading}
           error={totals.open.error}
           onRetry={totals.open.refetch}
           value={formatNumber(open)}
-          hint="Not acknowledged yet"
+          hint={t("Not acknowledged yet")}
           onClick={() => update({ status: "OPEN", unrouted: undefined, sla_breached: undefined, open: undefined })}
           active={filters.status === "OPEN" && filters.unrouted === undefined && filters.sla_breached === undefined}
         />
         <StatCard
-          label="Acknowledged"
+          label={t("Acknowledged")}
           icon={ShieldCheck}
           loading={totals.acknowledged.isLoading}
           error={totals.acknowledged.error}
           onRetry={totals.acknowledged.refetch}
           value={formatNumber(acknowledged)}
-          hint="Being handled by a clinician"
+          hint={t("Being handled by a clinician")}
           onClick={() => update({ status: "ACKNOWLEDGED", unrouted: undefined, sla_breached: undefined, open: undefined })}
           active={filters.status === "ACKNOWLEDGED" && filters.unrouted === undefined && filters.sla_breached === undefined}
         />
         <StatCard
-          label="Unrouted"
+          label={t("Unrouted")}
           icon={Route}
           emphasis={unrouted > 0 ? "danger" : "success"}
           live={unrouted > 0}
@@ -89,19 +91,19 @@ export function ClinicalAlertsView({ focus }: { focus?: string }) {
           error={totals.unrouted.error}
           onRetry={totals.unrouted.refetch}
           value={formatNumber(totals.unrouted.data?.total)}
-          hint="No clinician assigned · still open"
+          hint={t("No clinician assigned · still open")}
           onClick={() => update({ status: undefined, unrouted: true, sla_breached: undefined, open: true })}
           active={filters.unrouted === true && filters.open === true && filters.status === undefined}
         />
         <StatCard
-          label="SLA breached"
+          label={t("SLA breached")}
           icon={ShieldAlert}
           emphasis={breached > 0 ? "danger" : "success"}
           loading={totals.breached.isLoading}
           error={totals.breached.error}
           onRetry={totals.breached.refetch}
           value={formatNumber(totals.breached.data?.total)}
-          hint="Past the response deadline · still open"
+          hint={t("Past the response deadline · still open")}
           onClick={() => update({ status: undefined, sla_breached: true, unrouted: undefined, open: true })}
           active={filters.sla_breached === true && filters.open === true && filters.status === undefined}
         />
@@ -109,56 +111,56 @@ export function ClinicalAlertsView({ focus }: { focus?: string }) {
 
       <AlertsInsights />
 
-      <ListCard title="Alert queue" description="Newest alerts first · counts refresh every minute">
+      <ListCard title={t("Alert queue")} description={t("Newest alerts first · counts refresh every minute")}>
         <QueueTabs<AlertStatus>
-          label="Alert status"
+          label={t("Alert status")}
           value={filters.status}
           onChange={(status) => update({ status, open: undefined })}
           tabs={[
-            { value: "OPEN", label: "Open", count: open, tone: "warning" },
-            { value: "ACKNOWLEDGED", label: "Acknowledged", count: acknowledged, tone: "info" },
-            { value: "ESCALATED", label: "Escalated", count: escalated, tone: "danger" },
-            { value: "RESOLVED", label: "Resolved" },
-            { value: "DISMISSED", label: "Dismissed" },
-            { value: undefined, label: "All" },
+            { value: "OPEN", label: t("Open"), count: open, tone: "warning" },
+            { value: "ACKNOWLEDGED", label: t("Acknowledged"), count: acknowledged, tone: "info" },
+            { value: "ESCALATED", label: t("Escalated"), count: escalated, tone: "danger" },
+            { value: "RESOLVED", label: t("Resolved") },
+            { value: "DISMISSED", label: t("Dismissed") },
+            { value: undefined, label: t("All") },
           ]}
         />
         <FilterBar onReset={list.reset} canReset={list.isFiltered}>
           <SelectFilter
-            label="Severity"
+            label={t("Severity")}
             value={filters.severity}
             options={optionsFrom(RISK_LEVELS, RISK_META)}
             onChange={(v) => update({ severity: v as RiskLevel })}
           />
           <SelectFilter
-            label="Type"
+            label={t("Type")}
             value={filters.type}
             options={optionsFrom(ALERT_TYPES, ALERT_TYPE_META)}
             onChange={(v) => update({ type: v as AlertType })}
           />
           <BooleanFilter
-            label="Routed"
+            label={t("Routed")}
             value={filters.unrouted}
             onChange={(v) => update({ unrouted: v, open: undefined })}
-            trueLabel="Unrouted"
-            falseLabel="Routed"
+            trueLabel={t("Unrouted")}
+            falseLabel={t("Routed")}
           />
           <BooleanFilter
             label="SLA"
             value={filters.sla_breached}
             onChange={(v) => update({ sla_breached: v, open: undefined })}
-            trueLabel="Breached"
-            falseLabel="Within SLA"
+            trueLabel={t("Breached")}
+            falseLabel={t("Within SLA")}
           />
           <DateRangeFilter
             value={{ from: filters.from, to: filters.to }}
             onChange={(r) => update({ from: r.from, to: r.to })}
-            allLabel="Any trigger date"
+            allLabel={t("Any trigger date")}
           />
         </FilterBar>
         <TableToolbar
           total={q.data?.total}
-          noun="alerts"
+          noun={t("alerts")}
           isFetching={q.isFetching}
           activeFilterCount={list.activeFilterCount}
           columns={columns}
@@ -178,7 +180,7 @@ export function ClinicalAlertsView({ focus }: { focus?: string }) {
           onRetry={q.refetch}
           onRowClick={(a) => setSelected(a)}
           activeRowKey={selected?.id}
-          emptyTitle={list.isFiltered ? "No alerts match these filters" : "No open alerts — the queue is clear"}
+          emptyTitle={list.isFiltered ? t("No alerts match these filters") : t("No open alerts — the queue is clear")}
           rowClassName={(a) =>
             a.slaBreached && a.status !== "RESOLVED" && a.status !== "DISMISSED"
               ? "bg-destructive-soft/40 shadow-[inset_2px_0_0_var(--destructive)]"

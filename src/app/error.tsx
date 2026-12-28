@@ -3,8 +3,10 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useT } from "@/i18n/I18nProvider";
 
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const t = useT();
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -31,18 +33,18 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
 
         {/* Error Code */}
         <h1 className="text-6xl font-bold tracking-tight text-[--destructive]">
-          {isForbidden ? "403" : "Error"}
+          {isForbidden ? "403" : t("Error")}
         </h1>
 
         {/* Message */}
         <div className="space-y-2">
           <h2 className="text-xl font-semibold text-[--foreground]">
-            {isForbidden ? "Access Forbidden" : "Something Went Wrong"}
+            {isForbidden ? t("Access Forbidden") : t("Something Went Wrong")}
           </h2>
           <p className="text-sm text-[--muted-foreground]">
             {isForbidden 
-              ? "You do not have permission to access this page." 
-              : "An unexpected error occurred. Please try again later."}
+              ? t("You do not have permission to access this page.")
+              : t("An unexpected error occurred. Please try again later.")}
           </p>
         </div>
 
@@ -52,13 +54,13 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
             onClick={() => reset()}
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-[--primary] px-4 py-2.5 text-sm font-medium text-[--primary-foreground] transition hover:bg-[--primary-hover]"
           >
-            Try Again
+            {t("Try Again")}
           </button>
           <Link
             href="/"
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-[--border] bg-[--card] px-4 py-2.5 text-sm font-medium text-[--foreground] transition hover:bg-[--secondary]"
           >
-            Go to Home
+            {t("Go to Home")}
           </Link>
         </div>
       </div>

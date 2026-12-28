@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarOff } from "lucide-react";
+import { useT } from "@/i18n/I18nProvider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApiQuery } from "@/hooks/admin/use-api-query";
 import { psychologistsApi } from "@/lib/api/assignments";
@@ -27,6 +28,7 @@ export function ClinicianPicker({
   onChange: (psychologistId: string) => void;
   exclude?: string[];
 }) {
+  const t = useT();
   const roster = useApiQuery(["psychologists", "picker", "active", "clinical"], () => psychologistsApi.directory({ limit: 100, status: "ACTIVE", clinical: true }));
   const availability = useApiQuery(["emergency", "availability", value], () => emergencyApi.availability(value), { enabled: !!value, staleTime: 15_000 });
   const clinicians = (roster.data?.data ?? []).filter((c) => c.status === "ACTIVE" && !exclude.includes(c.id));
@@ -36,23 +38,23 @@ export function ClinicianPicker({
     <div className="grid gap-2">
       <Select value={value || undefined} onValueChange={onChange} disabled={roster.isLoading}>
         <SelectTrigger id={id} aria-busy={roster.isLoading}>
-          <SelectValue placeholder={roster.isLoading ? "Loading clinicians…" : clinicians.length ? "Select a clinician" : "No active clinician available"} />
+          <SelectValue placeholder={roster.isLoading ? t("Loading clinicians…") : clinicians.length ? t("Select a clinician") : t("No active clinician available")} />
         </SelectTrigger>
         <SelectContent>
           {clinicians.map((c) => (
             <SelectItem key={c.id} value={c.id}>
-              {fullName(c)} · {CLINICIAN_ROLE_LABELS[c.clinicalRole]}
-              {c.clinic ? ` · ${c.clinic.name}` : ""} · {c.activeCaseload} active
+              {fullName(c)} · {t(CLINICIAN_ROLE_LABELS[c.clinicalRole])}
+              {c.clinic ? ` · ${c.clinic.name}` : ""} · {t("{count} active", { count: c.activeCaseload })}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
-      {roster.error && <p role="alert" className="text-xs text-destructive">The clinician list could not be loaded. Close this window and try again.</p>}
+      {roster.error && <p role="alert" className="text-xs text-destructive">{t("The clinician list could not be loaded. Close this window and try again.")}</p>}
       {absence && (
         <p role="status" className="flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-xs text-warning ring-1 ring-inset ring-warning-border">
           <CalendarOff className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span>
-            {absenceLabel(absence.kind)} until {formatDateTime(absence.endsAt)}. They would not receive this in time: prefer someone available.
+            {t("{absence} until {date}. They would not receive this in time: prefer someone available.", { absence: absenceLabel(absence.kind, t), date: formatDateTime(absence.endsAt) })}
           </span>
         </p>
       )}

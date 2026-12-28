@@ -1,6 +1,7 @@
 "use client";
 
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useT } from "@/i18n/I18nProvider";
 import { formatNumber } from "@/lib/formatters";
 import { axisProps, CATEGORICAL, GRID_STROKE } from "./chart-theme";
 import { ChartTooltipContent, type TooltipRow } from "./chart-tooltip";
@@ -20,7 +21,7 @@ export interface BreakdownDatum {
  */
 export function BreakdownBarChart({
   data,
-  valueLabel = "Count",
+  valueLabel,
   formatValue = (v: number) => formatNumber(v),
   total,
 }: {
@@ -30,6 +31,7 @@ export function BreakdownBarChart({
   /** When provided, the tooltip also shows the share of total. */
   total?: number;
 }) {
+  const t = useT();
   const longest = Math.max(...data.map((d) => d.label.length), 4);
   const yWidth = Math.min(Math.max(longest * 6.5, 56), 150);
 
@@ -44,8 +46,8 @@ export function BreakdownBarChart({
           content={({ active, payload }) => {
             if (!active || !payload?.length) return null;
             const d = payload[0].payload as BreakdownDatum;
-            const rows: TooltipRow[] = [{ label: valueLabel, value: formatValue(d.value), color: d.color ?? CATEGORICAL[0] }];
-            if (total) rows.push({ label: "Share", value: `${((d.value / total) * 100).toFixed(1)}%` });
+            const rows: TooltipRow[] = [{ label: valueLabel ?? t("Count"), value: formatValue(d.value), color: d.color ?? CATEGORICAL[0] }];
+            if (total) rows.push({ label: t("Share"), value: `${((d.value / total) * 100).toFixed(1)}%` });
             return <ChartTooltipContent title={d.label} rows={rows} />;
           }}
         />

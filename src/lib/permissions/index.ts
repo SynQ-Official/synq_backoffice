@@ -1,3 +1,4 @@
+import { msg } from "../../i18n/translate.ts";
 import type { AdminRole } from "@/types/admin";
 
 /**
@@ -71,10 +72,10 @@ export function canAny(role: AdminRole | null | undefined, permissions: readonly
 }
 
 export const ROLE_LABELS: Record<AdminRole, string> = {
-  SUPER_ADMIN: "Super admin",
-  ADMIN: "Admin",
-  FINANCE: "Finance",
-  SUPPORT: "Support",
+  SUPER_ADMIN: msg("Super admin"),
+  ADMIN: msg("Admin"),
+  FINANCE: msg("Finance"),
+  SUPPORT: msg("Support"),
 };
 
 /** First screen after sign-in for each role. */

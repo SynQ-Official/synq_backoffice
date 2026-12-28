@@ -1,5 +1,6 @@
 "use client";
 
+import { msg } from "@/i18n/translate";
 import { useCallback, useEffect, useState } from "react";
 import { format } from "date-fns";
 import {
@@ -36,8 +37,10 @@ import {
   PendingCrisesPanel,
 } from "./operations-panels";
 import { AttentionBanner } from "./attention-banner";
+import { useT } from "@/i18n/I18nProvider";
 
 function OverviewSection({ range }: { range: DateRangeValue }) {
+  const t = useT();
   const stats = useApiQuery(["dashboard", "stats"], dashboardApi.stats);
   const kpis = useApiQuery(["dashboard", "kpis"], dashboardApi.kpis);
   const activity = useApiQuery(["dashboard", "user-activity"], dashboardApi.userActivity);
@@ -51,7 +54,7 @@ function OverviewSection({ range }: { range: DateRangeValue }) {
   const riskCounts = groupByToCounts(risk.data?.byRiskLevel, "riskLevel");
   const riskRows = countsToBreakdown(riskCounts, {
     order: [...RISK_LEVELS, "NONE"],
-    labels: { ...RISK_META, NONE: "Not assessed" },
+    labels: { ...RISK_META, NONE: msg("Not assessed") },
     colors: { ...RISK_META, NONE: "var(--status-neutral)" },
   });
   const profileCounts = groupByToCounts(risk.data?.byProfile, "detectedDisease");
@@ -60,86 +63,87 @@ function OverviewSection({ range }: { range: DateRangeValue }) {
     labels: DISEASE_LABELS,
     colors: { NONE: "var(--status-neutral)" },
   });
+  const translated = <R extends { label: string }>(rows: R[]) => rows.map((r) => ({ ...r, label: t(r.label) }));
   const criticalPending = s?.criticalCrisesPending ?? 0;
 
   return (
     <div className="space-y-6">
       <StatGrid>
         <StatCard
-          label="Total users"
+          label={t("Total users")}
           icon={Users}
           href="/admin/users"
           loading={stats.isLoading} error={stats.error} onRetry={stats.refetch}
           value={formatCompact(s?.totalUsers)}
-          hint={s ? `${formatNumber(s.activeUsers)} accounts with active status` : undefined}
+          hint={s ? t("{count} accounts with active status", { count: formatNumber(s.activeUsers) }) : undefined}
         />
         <StatCard
-          label="Active users · 7 days"
+          label={t("Active users · 7 days")}
           icon={Activity}
           href="/admin/users?last_active_days=7"
           loading={activity.isLoading} error={activity.error} onRetry={activity.refetch}
           value={formatCompact(a?.activeUsers7d)}
-          hint={a ? `${formatPercent(a.retentionRate)} of all users` : undefined}
+          hint={a ? t("{percent} of all users", { percent: formatPercent(a.retentionRate) }) : undefined}
         />
         <StatCard
-          label="Diagnostic completion"
+          label={t("Diagnostic completion")}
           icon={Stethoscope}
           href="/admin/diagnostics"
           emphasis="success"
           loading={diag.isLoading} error={diag.error} onRetry={diag.refetch}
           value={formatRatio(diag.data?.completionRate)}
-          hint={diag.data ? `${formatNumber(diag.data.total)} Mira sessions in period` : undefined}
+          hint={diag.data ? t("{count} Mira sessions in period", { count: formatNumber(diag.data.total) }) : undefined}
         />
         <StatCard
-          label="Critical crises pending"
+          label={t("Critical crises pending")}
           icon={AlertOctagon}
           emphasis={criticalPending > 0 ? "danger" : "success"}
           live={criticalPending > 0}
           href="/admin/crisis-events?severity=CRITICAL"
           loading={stats.isLoading} error={stats.error} onRetry={stats.refetch}
           value={formatNumber(s?.criticalCrisesPending)}
-          hint={s ? `${formatNumber(s.todayCrises)} crises detected today` : undefined}
+          hint={s ? t("{count} crises detected today", { count: formatNumber(s.todayCrises) }) : undefined}
         />
       </StatGrid>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <MetricCard label="Sessions today" value={formatNumber(s?.todaySessions)} />
-        <MetricCard label="Sessions · 7 days" value={formatNumber(a?.sessionsPerWeek)} />
-        <MetricCard label="New users · 30 days" value={formatNumber(k?.newUsers30d)} />
+        <MetricCard label={t("Sessions today")} value={formatNumber(s?.todaySessions)} />
+        <MetricCard label={t("Sessions · 7 days")} value={formatNumber(a?.sessionsPerWeek)} />
+        <MetricCard label={t("New users · 30 days")} value={formatNumber(k?.newUsers30d)} />
         <MetricCard
-          label="Crises handled · 30 days"
+          label={t("Crises handled · 30 days")}
           value={formatPercent(k?.crisisResolutionRate)}
-          hint="Share with a handling time"
+          hint={t("Share with a handling time")}
         />
         <MetricCard
-          label="Avg. time to handle"
+          label={t("Avg. time to handle")}
           value={k ? `${formatNumber(k.avgSlaMinutes, 1)} min` : "—"}
-          hint={k ? (k.slaMet ? `Within ${k.slaTarget} min SLA` : `Above ${k.slaTarget} min SLA`) : undefined}
+          hint={k ? (k.slaMet ? t("Within {count} min SLA", { count: k.slaTarget }) : t("Above {count} min SLA", { count: k.slaTarget })) : undefined}
         />
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <ChartCard
-          title="Patient risk distribution"
-          description="Users by latest Mira risk level"
+          title={t("Patient risk distribution")}
+          description={t("Users by latest Mira risk level")}
           isLoading={risk.isLoading}
           error={risk.error}
           onRetry={risk.refetch}
           isEmpty={sumCounts(riskCounts) === 0}
-          table={{ columns: ["Risk level", "Users"], rows: riskRows.map((r) => [r.label, formatNumber(r.value)]) }}
+          table={{ columns: [t("Risk level"), t("Users")], rows: riskRows.map((r) => [t(r.label), formatNumber(r.value)]) }}
         >
-          <BreakdownBarChart data={riskRows} valueLabel="Users" total={sumCounts(riskCounts)} />
+          <BreakdownBarChart data={translated(riskRows)} valueLabel={t("Users")} total={sumCounts(riskCounts)} />
         </ChartCard>
         <ChartCard
-          title="Detected orientation"
-          description="Users by Mira orientation"
+          title={t("Detected orientation")}
+          description={t("Users by Mira orientation")}
           isLoading={risk.isLoading}
           error={risk.error}
           onRetry={risk.refetch}
           isEmpty={sumCounts(profileCounts) === 0}
-          table={{ columns: ["Orientation", "Users"], rows: profileRows.map((r) => [r.label, formatNumber(r.value)]) }}
+          table={{ columns: [t("Orientation"), t("Users")], rows: profileRows.map((r) => [t(r.label), formatNumber(r.value)]) }}
         >
-          <BreakdownBarChart data={profileRows} valueLabel="Users" total={sumCounts(profileCounts)} />
+          <BreakdownBarChart data={translated(profileRows)} valueLabel={t("Users")} total={sumCounts(profileCounts)} />
         </ChartCard>
       </div>
 
@@ -158,10 +162,11 @@ const AUTO_KEY = "vm-dashboard-auto-refresh";
 
 function greeting(date: Date): string {
   const h = date.getHours();
-  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  return h < 12 ? msg("Good morning") : h < 18 ? msg("Good afternoon") : msg("Good evening");
 }
 
 export function DashboardView() {
+  const t = useT();
   const { can, admin } = useAdminSession();
   const [range, setRange] = useState<DateRangeValue>({ from: isoDaysAgo(30) });
   const [refreshing, setRefreshing] = useState(false);
@@ -202,31 +207,31 @@ export function DashboardView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Operations overview"
+        title={t("Operations overview")}
         description={
           <>
-            {greeting(updatedAt)}
+            {t(greeting(updatedAt))}
             {admin.firstName ? `, ${admin.firstName}` : ""}.{" "}
-            Patient safety, engagement and diagnostics at a glance.
+            {t("Patient safety, engagement and diagnostics at a glance.")}
           </>
         }
         meta={
           <span className="flex items-center gap-3 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <span className={auto ? "size-1.5 rounded-full bg-success" : "size-1.5 rounded-full bg-subtle-foreground"} aria-hidden />
-              Updated {format(updatedAt, "HH:mm")}
+              {t("Updated {time}", { time: format(updatedAt, "HH:mm") })}
             </span>
             <label className="flex cursor-pointer items-center gap-2">
-              <Switch checked={auto} onCheckedChange={toggleAuto} aria-label="Auto-refresh every minute" className="scale-90" />
-              Auto-refresh
+              <Switch checked={auto} onCheckedChange={toggleAuto} aria-label={t("Auto-refresh every minute")} className="scale-90" />
+              {t("Auto-refresh")}
             </label>
           </span>
         }
         actions={
           <>
-            {showOverview && <DateRangeFilter value={range} onChange={setRange} allLabel="All time" />}
+            {showOverview && <DateRangeFilter value={range} onChange={setRange} allLabel={t("All time")} />}
             <Button variant="outline" size="sm" onClick={() => refresh()} disabled={refreshing}>
-              <RefreshCw className={refreshing ? "animate-spin" : undefined} /> Refresh
+              <RefreshCw className={refreshing ? "animate-spin" : undefined} /> {t("Refresh")}
             </Button>
           </>
         }

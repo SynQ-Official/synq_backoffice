@@ -1,7 +1,12 @@
 // Run with: node --test src/lib/field-errors.test.mjs src/lib/phone.test.mjs
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { errorFor, fieldErrorsOf, fieldMessage, GENERIC, outcomeUnknown } from "./field-errors.ts";
+import { errorFor, fieldErrorsOf, fieldMessage as fieldMessageIn, GENERIC, outcomeUnknown } from "./field-errors.ts";
+import { makeT } from "../i18n/translate.ts";
+
+const en = makeT("en");
+const fr = makeT("fr");
+const fieldMessage = (code) => fieldMessageIn(code, en);
 
 describe("fieldErrorsOf", () => {
   it("keeps only well-formed entries, in the API's order", () => {
@@ -47,5 +52,11 @@ describe("coverage and licence refusals", () => {
     assert.equal(fieldMessage("inPast"), "This date is in the past.");
     assert.equal(fieldMessage("licenceExpired"), "This clinician's licence is expired or ends before the shift does.");
     assert.equal(fieldMessage("away"), "This clinician is away during this period.");
+  });
+});
+
+describe("in French", () => {
+  it("builds the sentence in French", () => {
+    assert.equal(fieldMessageIn("inPast", fr), "Cette date est passée.");
   });
 });

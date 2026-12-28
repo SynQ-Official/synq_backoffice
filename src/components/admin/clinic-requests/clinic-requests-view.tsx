@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "@/i18n/I18nProvider";
+import { msg, type T } from "@/i18n/translate";
 import { DataTable, Pagination, type Column } from "@/components/admin/shared/data-table";
 import { PrivacyNote } from "@/components/admin/shared/detail";
 import { ListCard } from "@/components/admin/shared/list-card";
@@ -10,12 +12,12 @@ import { clinicRequestsApi } from "@/lib/api/operations";
 import { formatDate } from "@/lib/formatters";
 import type { ClinicAccessRequest, PageQuery } from "@/types/admin";
 
-const COUNTRY_LABELS: Record<ClinicAccessRequest["country"], string> = { AE: "United Arab Emirates", TN: "Tunisia" };
+const COUNTRY_LABELS: Record<ClinicAccessRequest["country"], string> = { AE: msg("United Arab Emirates"), TN: msg("Tunisia") };
 
-const columns: Column<ClinicAccessRequest>[] = [
+const columnsFor = (t: T): Column<ClinicAccessRequest>[] => [
   {
     id: "contact",
-    header: "Contact",
+    header: t("Contact"),
     hideable: false,
     cell: (r) => (
       <div className="min-w-0">
@@ -29,17 +31,17 @@ const columns: Column<ClinicAccessRequest>[] = [
   },
   {
     id: "clinic",
-    header: "Clinic",
+    header: t("Clinic"),
     cell: (r) => (
       <div>
         <p>{r.clinicName}</p>
-        <p className="text-xs text-muted-foreground">{COUNTRY_LABELS[r.country] ?? r.country}</p>
+        <p className="text-xs text-muted-foreground">{t(COUNTRY_LABELS[r.country] ?? r.country)}</p>
       </div>
     ),
   },
   {
     id: "message",
-    header: "Message",
+    header: t("Message"),
     hideBelow: "md",
     cell: (r) =>
       r.message ? (
@@ -48,23 +50,24 @@ const columns: Column<ClinicAccessRequest>[] = [
         <span className="text-muted-foreground">—</span>
       ),
   },
-  { id: "language", header: "Language", hideBelow: "lg", cell: (r) => (r.language === "AR" ? "Arabic" : "English") },
-  { id: "received", header: "Received", cell: (r) => formatDate(r.createdAt) },
+  { id: "language", header: t("Language"), hideBelow: "lg", cell: (r) => (r.language === "AR" ? t("Arabic") : t("English")) },
+  { id: "received", header: t("Received"), cell: (r) => formatDate(r.createdAt) },
 ];
 
 export function ClinicRequestsView() {
+  const t = useT();
   const list = useListState<PageQuery>({}, 20, { id: "clinic-requests", urlKeys: [] });
   const q = useApiQuery(["clinic-requests", list.params], () => clinicRequestsApi.list(list.params), { keepPrevious: true });
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Clinic requests"
-        description="Clinics and clinicians who asked for access from the public website. Reply by e-mail, in the language they wrote in."
+        title={t("Clinic requests")}
+        description={t("Clinics and clinicians who asked for access from the public website. Reply by e-mail, in the language they wrote in.")}
       />
-      <ListCard title="Requests" description="Newest first.">
+      <ListCard title={t("Requests")} description={t("Newest first.")}>
         <DataTable
-          columns={columns}
+          columns={columnsFor(t)}
           rows={q.data?.data}
           rowKey={(r) => r.id}
           isLoading={q.isLoading}
@@ -72,7 +75,7 @@ export function ClinicRequestsView() {
           stale={q.isPlaceholder}
           error={q.error}
           onRetry={q.refetch}
-          emptyTitle="No request yet"
+          emptyTitle={t("No request yet")}
         />
         {q.data && (
           <Pagination
@@ -85,7 +88,7 @@ export function ClinicRequestsView() {
           />
         )}
       </ListCard>
-      <PrivacyNote>The form is public and unverified: check the sender before you create or approve an account.</PrivacyNote>
+      <PrivacyNote>{t("The form is public and unverified: check the sender before you create or approve an account.")}</PrivacyNote>
     </div>
   );
 }

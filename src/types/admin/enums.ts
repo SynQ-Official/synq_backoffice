@@ -7,7 +7,7 @@ export const USER_STATUSES = ["ACTIVE", "INACTIVE", "SUSPENDED", "BLOCKED"] as c
 export type UserStatus = (typeof USER_STATUSES)[number];
 
 // The platform speaks English and Arabic: the API rejects any other language (400).
-export const LANGUAGES = ["EN", "AR"] as const;
+export const LANGUAGES = ["EN", "AR", "FR"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 export const RISK_LEVELS = ["LOW", "MODERATE", "HIGH", "CRITICAL"] as const;

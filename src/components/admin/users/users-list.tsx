@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "@/i18n/I18nProvider";
+import type { T } from "@/i18n/translate";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Download } from "lucide-react";
@@ -57,10 +59,10 @@ function initials(nickname: string): string {
   return nickname.trim().slice(0, 2).toUpperCase() || "?";
 }
 
-const columns: Column<AdminUser>[] = [
+const columnsFor = (t: T): Column<AdminUser>[] => [
   {
     id: "patient",
-    header: "Patient",
+    header: t("Patient"),
     hideable: false,
     cell: (u) => (
       <div className="flex min-w-0 items-center gap-2.5">
@@ -74,34 +76,36 @@ const columns: Column<AdminUser>[] = [
       </div>
     ),
   },
-  { id: "status", header: "Status", cell: (u) => <StatusBadge value={u.status} meta={USER_STATUS_META} /> },
-  { id: "risk", header: "Risk", cell: (u) => <RiskBadge level={u.riskLevel} />, hideBelow: "sm" },
+  { id: "status", header: t("Status"), cell: (u) => <StatusBadge value={u.status} meta={USER_STATUS_META} /> },
+  { id: "risk", header: t("Risk"), cell: (u) => <RiskBadge level={u.riskLevel} />, hideBelow: "sm" },
   {
     id: "orientation",
-    header: "Orientation",
+    header: t("Orientation"),
     hideBelow: "lg",
-    cell: (u) => <span className="text-muted-foreground">{u.detectedDisease ? DISEASE_LABELS[u.detectedDisease] : "—"}</span>,
+    cell: (u) => <span className="text-muted-foreground">{u.detectedDisease ? t(DISEASE_LABELS[u.detectedDisease]) : "—"}</span>,
   },
-  { id: "lang", header: "Language", hideBelow: "xl", cell: (u) => LANGUAGE_LABELS[u.language] ?? u.language },
+  { id: "lang", header: t("Language"), hideBelow: "xl", cell: (u) => t(LANGUAGE_LABELS[u.language] ?? u.language) },
   {
     id: "crises",
-    header: "Crises",
+    header: t("Crises"),
     hideBelow: "xl",
     align: "right",
     cell: (u) => <span className={u.crisisCount > 0 ? "font-medium text-serious" : "text-muted-foreground"}>{formatNumber(u.crisisCount)}</span>,
   },
-  { id: "created", header: "Joined", sortKey: "created_at", hideBelow: "md", cell: (u) => formatDate(u.createdAt) },
+  { id: "created", header: t("Joined"), sortKey: "created_at", hideBelow: "md", cell: (u) => formatDate(u.createdAt) },
   {
     id: "active",
-    header: "Last active",
+    header: t("Last active"),
     sortKey: "last_active_at",
     hideBelow: "lg",
-    cell: (u) => <span className="text-muted-foreground">{u.lastActiveAt ? formatRelative(u.lastActiveAt) : "Never"}</span>,
+    cell: (u) => <span className="text-muted-foreground">{u.lastActiveAt ? formatRelative(u.lastActiveAt) : t("Never")}</span>,
   },
 ];
 
 export function UsersList() {
+  const t = useT();
   const router = useRouter();
+  const columns = columnsFor(t);
   const list = useListState<Filters>(INITIAL, 20, { id: "users", urlKeys: URL_KEYS });
   const { filters, update } = list;
   const prefs = useTablePrefs("users");
@@ -110,13 +114,13 @@ export function UsersList() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Users"
-        description="Patient accounts, shown by their VM reference. Open a patient for account operations and metadata history."
+        title={t("Users")}
+        description={t("Patient accounts, shown by their VM reference. Open a patient for account operations and metadata history.")}
         actions={
           <Can permission="exports.users">
             <Button variant="outline" size="sm" asChild>
               <Link href="/admin/exports">
-                <Download /> Export CSV
+                <Download /> {t("Export CSV")}
               </Link>
             </Button>
           </Can>
@@ -125,7 +129,7 @@ export function UsersList() {
       <ListCard>
         <TableToolbar
           total={q.data?.total}
-          noun="patients"
+          noun={t("patients")}
           isFetching={q.isFetching}
           activeFilterCount={list.activeFilterCount}
           columns={columns}
@@ -133,33 +137,33 @@ export function UsersList() {
           className="border-b"
         />
         <FilterBar onReset={list.reset} canReset={list.isFiltered}>
-          <SearchInput value={filters.search ?? ""} onChange={(v) => update({ search: v || undefined })} placeholder="Search nickname or email" />
-          <SelectFilter label="Status" value={filters.status} options={optionsFrom(USER_STATUSES, USER_STATUS_META)} onChange={(v) => update({ status: v as UserStatus })} />
-          <SelectFilter label="Risk" value={filters.risk_level} options={optionsFrom(RISK_LEVELS, RISK_META)} onChange={(v) => update({ risk_level: v as RiskLevel })} />
-          <SelectFilter label="Orientation" value={filters.detected_disease} options={optionsFrom(DISEASE_TYPES, DISEASE_LABELS)} onChange={(v) => update({ detected_disease: v as DiseaseType })} />
-          <SelectFilter label="Language" value={filters.lang} options={optionsFrom(LANGUAGES, LANGUAGE_LABELS)} onChange={(v) => update({ lang: v as Language })} />
+          <SearchInput value={filters.search ?? ""} onChange={(v) => update({ search: v || undefined })} placeholder={t("Search nickname or email")} />
+          <SelectFilter label={t("Status")} value={filters.status} options={optionsFrom(USER_STATUSES, USER_STATUS_META)} onChange={(v) => update({ status: v as UserStatus })} />
+          <SelectFilter label={t("Risk")} value={filters.risk_level} options={optionsFrom(RISK_LEVELS, RISK_META)} onChange={(v) => update({ risk_level: v as RiskLevel })} />
+          <SelectFilter label={t("Orientation")} value={filters.detected_disease} options={optionsFrom(DISEASE_TYPES, DISEASE_LABELS)} onChange={(v) => update({ detected_disease: v as DiseaseType })} />
+          <SelectFilter label={t("Language")} value={filters.lang} options={optionsFrom(LANGUAGES, LANGUAGE_LABELS)} onChange={(v) => update({ lang: v as Language })} />
           <SelectFilter
-            label="Active"
-            allLabel="Any time"
+            label={t("Active")}
+            allLabel={t("Any time")}
             value={filters.last_active_days?.toString()}
             options={[
-              { value: "1", label: "Last 24 hours" },
-              { value: "7", label: "Last 7 days" },
-              { value: "30", label: "Last 30 days" },
+              { value: "1", label: t("Last 24 hours") },
+              { value: "7", label: t("Last 7 days") },
+              { value: "30", label: t("Last 30 days") },
             ]}
             onChange={(v) => update({ last_active_days: v ? Number(v) : undefined })}
           />
           <SelectFilter
-            label="Crises"
-            allLabel="Any"
+            label={t("Crises")}
+            allLabel={t("Any")}
             value={filters.min_crises?.toString()}
             options={[
-              { value: "1", label: "At least 1" },
-              { value: "3", label: "At least 3" },
+              { value: "1", label: t("At least 1") },
+              { value: "3", label: t("At least 3") },
             ]}
             onChange={(v) => update({ min_crises: v ? Number(v) : undefined })}
           />
-          <DateRangeFilter value={{ from: filters.from, to: filters.to }} onChange={(r) => update({ from: r.from, to: r.to })} allLabel="Any sign-up date" />
+          <DateRangeFilter value={{ from: filters.from, to: filters.to }} onChange={(r) => update({ from: r.from, to: r.to })} allLabel={t("Any sign-up date")} />
         </FilterBar>
         <DataTable
           columns={columns}
@@ -175,8 +179,8 @@ export function UsersList() {
           onRowClick={(u) => router.push(`/admin/users/${u.id}`)}
           sort={{ sortBy: filters.sort_by, order: filters.order }}
           onSortChange={(s) => update({ sort_by: s.sortBy as Filters["sort_by"], order: s.order })}
-          emptyTitle={list.isFiltered ? "No users match these filters" : "No users yet"}
-          emptyDescription={list.isFiltered ? "Try removing a filter or widening the date range." : undefined}
+          emptyTitle={list.isFiltered ? t("No users match these filters") : t("No users yet")}
+          emptyDescription={list.isFiltered ? t("Try removing a filter or widening the date range.") : undefined}
         />
         {q.data && (
           <Pagination

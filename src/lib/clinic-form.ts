@@ -1,3 +1,5 @@
+import type { T } from "../i18n/translate.ts";
+
 export interface ClinicDraft {
   name: string;
   country: string;
@@ -41,18 +43,18 @@ export function parseWholeNumber(raw: string): { ok: true; value: number | null 
  * timezone is an error on edit (the column is not nullable) and left out on create, where the API keeps UTC. An emptied
  * response delay is restored to the technical default on edit (null) and left out on create.
  */
-export function clinicPayload(draft: ClinicDraft, editing: boolean): ClinicPayload {
+export function clinicPayload(draft: ClinicDraft, editing: boolean, t: T): ClinicPayload {
   const name = draft.name.trim();
   const country = draft.country.trim();
   const timezone = draft.timezone.trim();
-  if (editing && !timezone) return { ok: false, field: "timezone", message: "Timezone is required." };
+  if (editing && !timezone) return { ok: false, field: "timezone", message: t("Timezone is required.") };
 
   const crisis = parseWholeNumber(draft.crisisResponseMinutes);
-  if (!crisis.ok) return { ok: false, field: "crisisResponseMinutes", message: "Enter whole minutes (1 or more), or leave it empty." };
+  if (!crisis.ok) return { ok: false, field: "crisisResponseMinutes", message: t("Enter whole minutes (1 or more), or leave it empty.") };
   const alerts = parseWholeNumber(draft.alertResponseHours);
-  if (!alerts.ok) return { ok: false, field: "alertResponseHours", message: "Enter whole hours (1 or more), or leave it empty." };
+  if (!alerts.ok) return { ok: false, field: "alertResponseHours", message: t("Enter whole hours (1 or more), or leave it empty.") };
   const reviews = parseWholeNumber(draft.reviewResponseHours);
-  if (!reviews.ok) return { ok: false, field: "reviewResponseHours", message: "Enter whole hours (1 or more), or leave it empty." };
+  if (!reviews.ok) return { ok: false, field: "reviewResponseHours", message: t("Enter whole hours (1 or more), or leave it empty.") };
 
   const number = draft.emergencyNumber.trim();
   const emergencyNumber = number || undefined;

@@ -1,7 +1,12 @@
 // Run with: node --test src/lib/clinic-form.test.mjs   (Node 22.6+ strips the TypeScript types itself; no extra dependency)
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { clinicPayload } from "./clinic-form.ts";
+import { clinicPayload as clinicPayloadIn } from "./clinic-form.ts";
+import { makeT } from "../i18n/translate.ts";
+
+const en = makeT("en");
+const fr = makeT("fr");
+const clinicPayload = (value, editing) => clinicPayloadIn(value, editing, en);
 
 const draft = (over = {}) => ({ name: " Riverside ", country: " FR ", timezone: "Europe/Paris", emergencyNumber: "", crisisResponseMinutes: "", alertResponseHours: "", reviewResponseHours: "", ...over });
 
@@ -72,5 +77,11 @@ describe("clinicPayload response delays (empty = technical default, shown as Not
   });
   it("refuses a bad alert delay, naming the field", () => {
     assert.equal(clinicPayload(draft({ alertResponseHours: "two" }), false).field, "alertResponseHours");
+  });
+});
+
+describe("in French", () => {
+  it("builds the sentence in French", () => {
+    assert.equal(clinicPayloadIn(draft({ timezone: " " }), true, fr).message, "Le fuseau horaire est obligatoire.");
   });
 });

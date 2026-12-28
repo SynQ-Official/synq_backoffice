@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ApiError } from "@/lib/api/client";
+import { useT } from "@/i18n/I18nProvider";
+import { errorText, type ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
 export function EmptyState({
@@ -49,6 +50,7 @@ export function ErrorState({
   className?: string;
   compact?: boolean;
 }) {
+  const t = useT();
   const status = (error as ApiError | undefined)?.status;
   if (status === 403) {
     return (
@@ -56,8 +58,8 @@ export function ErrorState({
         icon={Lock}
         compact={compact}
         className={className}
-        title="Restricted"
-        description="Your admin role does not give access to this data."
+        title={t("Restricted")}
+        description={t("Your admin role does not give access to this data.")}
       />
     );
   }
@@ -70,12 +72,12 @@ export function ErrorState({
         <AlertCircle className="size-5" aria-hidden />
       </span>
       <div className="space-y-1">
-        <p className="text-sm font-medium">{title ?? (status === 501 ? "Not implemented yet" : "Couldn’t load this data")}</p>
-        {error?.message && <p className="mx-auto max-w-md text-[13px] text-muted-foreground">{error.message}</p>}
+        <p className="text-sm font-medium">{title ?? (status === 501 ? t("Not implemented yet") : t("Couldn’t load this data"))}</p>
+        {error?.message && <p className="mx-auto max-w-md text-[13px] text-muted-foreground">{errorText(error.message, t)}</p>}
       </div>
       {onRetry && status !== 501 && (
         <Button variant="outline" size="sm" onClick={onRetry}>
-          <RefreshCw /> Retry
+          <RefreshCw /> {t("Retry")}
         </Button>
       )}
     </div>
@@ -102,9 +104,10 @@ export function DataState<T>({
   empty?: ReactNode;
   children: (data: T) => ReactNode;
 }) {
+  const t = useT();
   if (error && data === undefined) return <ErrorState error={error} onRetry={onRetry} compact />;
   if (isLoading || data === undefined) return <>{skeleton ?? <LoadingBlock />}</>;
-  if (isEmpty?.(data)) return <>{empty ?? <EmptyState compact title="Nothing to show" />}</>;
+  if (isEmpty?.(data)) return <>{empty ?? <EmptyState compact title={t("Nothing to show")} />}</>;
   return <>{children(data)}</>;
 }
 

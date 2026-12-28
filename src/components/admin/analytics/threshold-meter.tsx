@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 
 /**
@@ -18,6 +21,7 @@ export function ThresholdMeter({
   unit?: string;
   label: string;
 }) {
+  const t = useT();
   const clamp = (n: number) => Math.min(Math.max(n, 0), max);
   const pct = (clamp(value) / max) * 100;
   const thresholdPct = (threshold / max) * 100;
@@ -42,8 +46,7 @@ export function ThresholdMeter({
       <div className="relative h-4 text-[11px] text-muted-foreground">
         <span className="absolute left-0">0{unit}</span>
         <span className="absolute -translate-x-1/2 whitespace-nowrap font-medium text-foreground" style={{ left: `${thresholdPct}%` }}>
-          Threshold {threshold}
-          {unit}
+          {t("Threshold {value}", { value: `${threshold}${unit}` })}
         </span>
         <span className="absolute right-0">
           {max}

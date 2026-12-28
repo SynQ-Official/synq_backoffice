@@ -1,7 +1,13 @@
 // Run with: node --test src/lib/clinician-status.test.mjs
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { statusConfirmText, statusResultMessage } from "./clinician-status.ts";
+import { statusConfirmText as statusConfirmTextIn, statusResultMessage as statusResultMessageIn } from "./clinician-status.ts";
+import { makeT } from "../i18n/translate.ts";
+
+const en = makeT("en");
+const fr = makeT("fr");
+const statusConfirmText = (action, name, followUps) => statusConfirmTextIn(action, name, followUps, en);
+const statusResultMessage = (value) => statusResultMessageIn(value, en);
 
 const result = { id: "p1", status: "DEACTIVATED", closedRequests: 0, affectedPatients: 3, uncovered: false, rerouted: 2, withoutRecipient: 0 };
 
@@ -37,5 +43,12 @@ describe("statusResultMessage", () => {
 
   it("keeps the suspension wording", () => {
     assert.equal(statusResultMessage({ ...result, status: "SUSPENDED", rerouted: 0 }), "Clinician suspended · 3 active patients");
+  });
+});
+
+describe("in French", () => {
+  it("builds the sentence in French", () => {
+    assert.match(statusConfirmTextIn("DEACTIVATED", "Ana Diaz", 3, fr), /Ses 3 suivis restent ouverts et passent dans la liste « À réaffecter »/);
+    assert.equal(statusResultMessageIn(result, fr), "Clinicien désactivé · 3 suivis à réaffecter · 2 alertes transmises · 0 alerte sans personne");
   });
 });
