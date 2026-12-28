@@ -1,0 +1,36 @@
+// Run with: node --test src/lib/clinician-status.test.mjs
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { statusConfirmText, statusResultMessage } from "./clinician-status.ts";
+
+const result = { id: "p1", status: "DEACTIVATED", closedRequests: 0, affectedPatients: 3, uncovered: false, rerouted: 2, withoutRecipient: 0 };
+
+describe("statusConfirmText", () => {
+  it("says a departure keeps the follow-ups and lists them to reassign", () => {
+    const text = statusConfirmText("DEACTIVATED", "Ana Diaz", 3);
+    assert.match(text, /Their 3 follow-ups stay open and go to the "To reassign" list/);
+    assert.match(text, /move at once to a replacement/);
+    assert.match(text, /Nothing ends by itself, except requests/);
+  });
+
+  it("does not send a suspended clinician's follow-ups to the list", () => {
+    const text = statusConfirmText("SUSPENDED", "Ana Diaz", 1);
+    assert.match(text, /Their 1 follow-up stays open until you book cover or reassign/);
+    assert.doesNotMatch(text, /To reassign/);
+  });
+});
+
+describe("statusResultMessage", () => {
+  it("says the follow-ups to reassign and both alert counts", () => {
+    assert.equal(statusResultMessage(result), "Clinician deactivated · 3 follow-ups to reassign · 2 alerts handed over · 0 alerts with nobody");
+  });
+
+  it("omits alert counts the API did not send", () => {
+    const { rerouted, withoutRecipient, ...bare } = result;
+    assert.equal(statusResultMessage(bare), "Clinician deactivated · 3 follow-ups to reassign");
+  });
+
+  it("keeps the suspension wording", () => {
+    assert.equal(statusResultMessage({ ...result, status: "SUSPENDED", rerouted: 0 }), "Clinician suspended · 3 active patients");
+  });
+});

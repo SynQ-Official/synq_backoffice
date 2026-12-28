@@ -21,6 +21,8 @@ export interface AssignmentFilters extends PageQuery {
   psychologistId?: string;
   status?: AssignmentStatus;
   stage?: AssignmentStage;
+  /** true: the ACTIVE follow-ups of deactivated clinicians. */
+  toReassign?: boolean;
 }
 
 export interface DirectoryFilters extends PageQuery {

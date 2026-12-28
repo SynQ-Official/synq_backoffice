@@ -93,6 +93,8 @@ export interface AdminUserDetail extends AdminUser {
   baselineWpm: number | null;
   baselineBackspace: number | null;
   deletedAt: string | null;
+  /** Closed account with an open alert nobody holds: how to reach the patient until it is handled. */
+  closedContact?: { firstName: string | null; phone: string | null; email: string | null } | null;
 }
 
 export interface RiskHistoryPoint {

@@ -15,10 +15,12 @@ import { Field, FormDialog } from "@/components/admin/shared/form-dialog";
 import { PageHeader } from "@/components/admin/shared/page-header";
 import { Can } from "@/components/admin/shared/permission";
 import { StatusBadge } from "@/components/admin/shared/status-badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApiMutation } from "@/hooks/admin/use-api-mutation";
 import { useApiQuery } from "@/hooks/admin/use-api-query";
 import { useListState } from "@/hooks/admin/use-list-state";
 import { isClinicalRole } from "@/lib/clinical-roles";
+import { TO_REASSIGN_LABEL } from "@/lib/clinician-status";
 import { END_PRIMARY_NOTE, hasNoPrimaryWarning, NO_PRIMARY_LABEL, PROPOSE_CHECKBOX_LABEL, PROPOSE_HINT, primaryActionLabel, primaryMarker, primarySuccessMessage } from "@/lib/primary-clinician";
 import { assignmentsApi, type AssignmentFilters } from "@/lib/api/assignments";
 import { usersApi } from "@/lib/api/users";
@@ -30,14 +32,14 @@ import { ASSIGNMENT_STAGES, type PatientAssignment } from "@/types/admin";
 const REASON_MAX = 300;
 const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`.trim() || "Unnamed clinician";
 
-function AssignDialog({ open, onOpenChange, patientId }: { open: boolean; onOpenChange: (open: boolean) => void; patientId?: string }) {
+function AssignDialog({ open, onOpenChange, patientId, primary }: { open: boolean; onOpenChange: (open: boolean) => void; patientId?: string; primary?: boolean }) {
   const [term, setTerm] = useState("");
   const [picked, setPatient] = useState<{ id: string; label: string } | null>(null);
   // Coming from a crisis: the patient is already known, the admin only chooses the clinician.
   const preset = useApiQuery(patientId && !picked ? ["users", "assign-preset", patientId] : null, () => usersApi.get(patientId!));
   const patient = picked ?? (preset.data ? { id: preset.data.id, label: `${patientRef(preset.data.patientNumber)} · ${preset.data.nickname}` } : null);
   const [psychologistId, setPsychologistId] = useState("");
-  const [isPrimary, setPrimary] = useState(false);
+  const [isPrimary, setPrimary] = useState(!!primary);
 
   const search = term.trim();
   const patients = useApiQuery(search.length >= 2 && !patient ? ["users", "assign-picker", search] : null, () =>
@@ -280,8 +282,76 @@ function AssignmentsTab({ focus }: { focus?: string }) {
   );
 }
 
-export function AssignmentsView({ focus, assignPatientId }: { focus?: string; assignPatientId?: string }) {
+/** ACTIVE follow-ups of departed clinicians: a row stays until the new clinician and then the patient have accepted. */
+function ToReassignTab() {
+  const list = useListState<AssignmentFilters>({ toReassign: true }, 20);
+  const [reassigning, setReassigning] = useState<string | null>(null);
+  const q = useApiQuery(["assignments", "list", list.params], () => assignmentsApi.list(list.params), { keepPrevious: true });
+
+  const columns: Column<PatientAssignment>[] = [
+    { id: "patient", header: "Patient code", hideable: false, cell: (a) => <span className="font-mono text-xs">{patientRef(a.user.patientNumber)}</span> },
+    { id: "clinician", header: "Departed clinician", cell: (a) => fullName(a.psychologist) },
+    { id: "since", header: "Follow-up since", cell: (a) => formatDate(a.consentedAt ?? a.assignedAt) },
+    {
+      id: "primary",
+      header: "Other primary clinician",
+      cell: (a) => (hasNoPrimaryWarning(a.patientHasPrimary) ? <Badge tone="warning">{NO_PRIMARY_LABEL}</Badge> : "Yes"),
+    },
+    {
+      id: "actions",
+      header: "",
+      hideable: false,
+      align: "right",
+      cell: (a) => (
+        <Can permission="assignments.manage">
+          <Button variant="outline" size="sm" onClick={() => setReassigning(a.user.id)}>
+            Reassign
+          </Button>
+        </Can>
+      ),
+    },
+  ];
+
+  return (
+    <Card className="overflow-hidden">
+      <DataTable
+        columns={columns}
+        rows={q.data?.data}
+        rowKey={(a) => a.id}
+        isLoading={q.isLoading}
+        isFetching={q.isFetching}
+        stale={q.isPlaceholder}
+        error={q.error}
+        onRetry={q.refetch}
+        emptyTitle="Nothing to reassign"
+        emptyDescription="No follow-up is still held by a deactivated clinician."
+      />
+      {q.data && (
+        <Pagination
+          page={q.data.page}
+          totalPages={q.data.totalPages}
+          total={q.data.total}
+          limit={q.data.limit}
+          onPageChange={list.setPage}
+          isFetching={q.isFetching}
+        />
+      )}
+      {reassigning && <AssignDialog open onOpenChange={(o) => !o && setReassigning(null)} patientId={reassigning} primary />}
+    </Card>
+  );
+}
+
+export function AssignmentsView({ focus, assignPatientId, view }: { focus?: string; assignPatientId?: string; view?: string }) {
   const [assigning, setAssigning] = useState(!!assignPatientId);
+  const [tab, setTab] = useState(view === "to-reassign" ? "to-reassign" : "all");
+  const departed = useApiQuery(["assignments", "list", "to-reassign-count"], () => assignmentsApi.list({ toReassign: true, limit: 1 }));
+  const selectTab = (value: string) => {
+    setTab(value);
+    const url = new URL(window.location.href);
+    if (value === "all") url.searchParams.delete("view");
+    else url.searchParams.set("view", value);
+    window.history.replaceState(null, "", url);
+  };
   return (
     <div className="space-y-6">
       <PageHeader
@@ -295,7 +365,21 @@ export function AssignmentsView({ focus, assignPatientId }: { focus?: string; as
           </Can>
         }
       />
-      <AssignmentsTab focus={focus} />
+      <Tabs value={tab} onValueChange={selectTab}>
+        <TabsList>
+          <TabsTrigger value="all">All assignments</TabsTrigger>
+          <TabsTrigger value="to-reassign">
+            {TO_REASSIGN_LABEL} (À réaffecter)
+            {departed.data && <Badge tone={departed.data.total ? "warning" : "neutral"}>{departed.data.total}</Badge>}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="all">
+          <AssignmentsTab focus={focus} />
+        </TabsContent>
+        <TabsContent value="to-reassign">
+          <ToReassignTab />
+        </TabsContent>
+      </Tabs>
       {assigning && <AssignDialog open onOpenChange={setAssigning} patientId={assignPatientId} />}
     </div>
   );

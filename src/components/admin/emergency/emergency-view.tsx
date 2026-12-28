@@ -142,7 +142,7 @@ function TransferDialog({ emergency, onClose }: { emergency: EmergencyCase; onCl
       open
       onOpenChange={(o) => !o && onClose()}
       title={`Transfer ${patientLabel(emergency.user)}`}
-      description="Hands the patient's follow-up to another active clinician. The previous relationship is kept as ended, records stay with the patient, and the patient is asked to review what they share. You do not take clinical decisions."
+      description="Hands the patient's follow-up to another active clinician. The previous relationship is kept as ended, records stay with the patient, and the patient is asked to review what they share. The previous clinician's future sessions are cancelled. You do not take clinical decisions."
       submitLabel="Transfer patient"
       isPending={transfer.isPending}
       canSubmit={!!to && !reasonError(reason)}

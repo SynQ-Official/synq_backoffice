@@ -26,6 +26,7 @@ import { useListState } from "@/hooks/admin/use-list-state";
 import { psychologistsApi, type DirectoryFilters } from "@/lib/api/assignments";
 import { clinicsApi } from "@/lib/api/operations";
 import { isClinicalRole } from "@/lib/clinical-roles";
+import { statusConfirmText, statusResultMessage, TO_REASSIGN_HREF, TO_REASSIGN_LABEL } from "@/lib/clinician-status";
 import { clinicianPayload, CLINICIAN_LANGUAGES, type ClinicianCreateInput, type ClinicianDraft, type ClinicianField } from "@/lib/clinician-form";
 import { checkPhone } from "@/lib/phone";
 import { errorFor, fieldMessage } from "@/lib/field-errors";
@@ -193,10 +194,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
 
   const setStatus = useApiMutation((v: { status: PsychologistStatus; reason: string }) => psychologistsApi.setStatus(id, v.status, v.reason), {
     invalidate: ["psychologists", "assignments", "coverage", "system"],
-    successMessage: (r) =>
-      r.status === "ACTIVE"
-        ? "Clinician reactivated"
-        : `Clinician ${r.status.toLowerCase()} · ${r.affectedPatients} active patient${r.affectedPatients === 1 ? "" : "s"}${r.closedRequests ? `, ${r.closedRequests} open request${r.closedRequests === 1 ? "" : "s"} closed` : ""}${r.uncovered ? " · NO COVER" : ""}${r.rerouted ? ` · ${r.rerouted} alert${r.rerouted === 1 ? "" : "s"} rerouted` : ""}${r.withoutRecipient ? ` · ${r.withoutRecipient} alert${r.withoutRecipient === 1 ? "" : "s"} WITHOUT recipient` : ""}`,
+    successMessage: statusResultMessage,
   });
 
   const wait = p?.caseload.oldestRequestWaitingHours ?? null;
@@ -273,6 +271,11 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
                   </DetailRow>
                 ))}
               </DetailSection>
+              {p.status === "DEACTIVATED" && p.caseload.active > 0 && (
+                <Link href={TO_REASSIGN_HREF} className="text-[13px] text-primary underline underline-offset-2">
+                  {p.caseload.active} follow-up{p.caseload.active === 1 ? "" : "s"} still open: see the &ldquo;{TO_REASSIGN_LABEL}&rdquo; list
+                </Link>
+              )}
               <DetailSection title={`Active patients (${p.caseload.active})`}>
                 {p.patients.length === 0 && <DetailRow label="None">—</DetailRow>}
                 {p.patients.map((a) => (
@@ -325,13 +328,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
         open={!!action}
         onOpenChange={(o) => !o && setAction(null)}
         title={action === "ACTIVE" ? "Reactivate this clinician?" : action === "SUSPENDED" ? "Suspend this clinician?" : "Deactivate this clinician?"}
-        description={
-          action === "ACTIVE"
-            ? "They can sign in again. Reactivation needs a verified, unexpired licence."
-            : p
-              ? `${fullName(p)} is signed out and can no longer open any patient. Their ${p.caseload.active} active patient${p.caseload.active === 1 ? "" : "s"} will have no clinician until you book cover or reassign. Requests still waiting for an answer are closed.`
-              : undefined
-        }
+        description={action && action !== "PENDING" && p ? statusConfirmText(action, fullName(p), p.caseload.active) : undefined}
         confirmLabel={action === "ACTIVE" ? "Reactivate" : action === "SUSPENDED" ? "Suspend" : "Deactivate"}
         destructive={action !== "ACTIVE"}
         reason={{ label: "Reason", placeholder: "Why?", maxLength: 300 }}

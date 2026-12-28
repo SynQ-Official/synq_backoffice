@@ -71,6 +71,14 @@ import { UserEditDialog, UserStatusDialog } from "./user-dialogs";
 function OverviewTab({ user }: { user: AdminUserDetail }) {
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      {user.closedContact && (
+        <DetailSection title="Account closed with an open alert and no clinician">
+          <DetailRow label="First name">{user.closedContact.firstName ?? "Not recorded"}</DetailRow>
+          <DetailRow label="Phone">{user.closedContact.phone ? <a href={`tel:${user.closedContact.phone}`}>{user.closedContact.phone}</a> : "Not recorded"}</DetailRow>
+          <DetailRow label="Email">{user.closedContact.email ? <a href={`mailto:${user.closedContact.email}`}>{user.closedContact.email}</a> : "Not recorded"}</DetailRow>
+          <DetailRow label="Kept until">The alert is handled</DetailRow>
+        </DetailSection>
+      )}
       <DetailSection title="Account">
         <DetailRow label="Patient reference">{patientRef(user.patientNumber)}</DetailRow>
         <DetailRow label="Nickname">{user.nickname}</DetailRow>
