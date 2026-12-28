@@ -34,7 +34,7 @@ import { ErrorState, PageSkeleton } from "@/components/admin/shared/states";
 import { MetricCard } from "@/components/admin/shared/stat-card";
 import { RiskBadge, StatusBadge } from "@/components/admin/shared/status-badge";
 import { useAdminSession } from "@/components/admin/providers/admin-session-provider";
-import { describeApiError } from "@/hooks/admin/use-api-mutation";
+import { describeApiError, useApiMutation } from "@/hooks/admin/use-api-mutation";
 import { invalidateQueries, useApiQuery } from "@/hooks/admin/use-api-query";
 import { ApiError } from "@/lib/api/client";
 import { usersApi } from "@/lib/api/users";
@@ -60,6 +60,7 @@ import type {
   AdminUserDetail,
   AlertStatus,
   AlertType,
+  ClosedContact,
   CrisisStatus,
   RiskHistoryPoint,
   RiskLevel,
@@ -68,17 +69,43 @@ import type {
 import { cn } from "@/lib/utils";
 import { UserEditDialog, UserStatusDialog } from "./user-dialogs";
 
+/** The contact is asked for with a reason, which the API records before it answers. Never cached: it leaves with the page. */
+function ClosedContactSection({ userId }: { userId: string }) {
+  const [asking, setAsking] = useState(false);
+  const [contact, setContact] = useState<ClosedContact | null>(null);
+  const read = useApiMutation((reason: string) => usersApi.closedContact(userId, reason), { onSuccess: (data) => setContact(data) });
+  return (
+    <DetailSection title="Account closed with an open alert and no clinician">
+      {contact ? (
+        <>
+          <DetailRow label="First name">{contact.firstName ?? "Not recorded"}</DetailRow>
+          <DetailRow label="Phone">{contact.phone ? <a href={`tel:${contact.phone}`}>{contact.phone}</a> : "Not recorded"}</DetailRow>
+          <DetailRow label="Email">{contact.email ? <a href={`mailto:${contact.email}`}>{contact.email}</a> : "Not recorded"}</DetailRow>
+        </>
+      ) : (
+        <DetailRow label="Contact">
+          <Button variant="outline" size="sm" onClick={() => setAsking(true)}>Show the contact</Button>
+        </DetailRow>
+      )}
+      <DetailRow label="Kept until">The alert is handled, or a clinician takes it</DetailRow>
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Show the contact of this patient?"
+        description="No clinician holds the open alert. Your name, the time and the reason are recorded in the audit log."
+        confirmLabel="Show the contact"
+        reason={{ label: "Reason", placeholder: "Why do you need to reach this patient?", maxLength: 300 }}
+        isPending={read.isPending}
+        onConfirm={async (reason) => (await read.mutate(reason)) !== undefined}
+      />
+    </DetailSection>
+  );
+}
+
 function OverviewTab({ user }: { user: AdminUserDetail }) {
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-      {user.closedContact && (
-        <DetailSection title="Account closed with an open alert and no clinician">
-          <DetailRow label="First name">{user.closedContact.firstName ?? "Not recorded"}</DetailRow>
-          <DetailRow label="Phone">{user.closedContact.phone ? <a href={`tel:${user.closedContact.phone}`}>{user.closedContact.phone}</a> : "Not recorded"}</DetailRow>
-          <DetailRow label="Email">{user.closedContact.email ? <a href={`mailto:${user.closedContact.email}`}>{user.closedContact.email}</a> : "Not recorded"}</DetailRow>
-          <DetailRow label="Kept until">The alert is handled</DetailRow>
-        </DetailSection>
-      )}
+      {user.closedContactAvailable && <ClosedContactSection userId={user.id} />}
       <DetailSection title="Account">
         <DetailRow label="Patient reference">{patientRef(user.patientNumber)}</DetailRow>
         <DetailRow label="Nickname">{user.nickname}</DetailRow>

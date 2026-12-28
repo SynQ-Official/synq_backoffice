@@ -93,9 +93,11 @@ export interface AdminUserDetail extends AdminUser {
   baselineWpm: number | null;
   baselineBackspace: number | null;
   deletedAt: string | null;
-  /** Closed account with an open alert nobody holds: how to reach the patient until it is handled. */
-  closedContact?: { firstName: string | null; phone: string | null; email: string | null } | null;
+  /** Closed account with an open alert nobody holds: the contact can be read, with a reason. */
+  closedContactAvailable?: boolean;
 }
+
+export interface ClosedContact { firstName: string | null; phone: string | null; email: string | null }
 
 export interface RiskHistoryPoint {
   id: string;
@@ -481,6 +483,8 @@ export interface PatientAssignment {
   psychologistDeclinedAt: string | null;
   declineReason: string | null;
   isPrimary: boolean;
+  /** Set when a colleague proposed this follow-up as a transfer of their own patient. */
+  transferFromId?: string | null;
   /** Set by the list endpoint: whether the patient has an ACTIVE primary clinician. */
   patientHasPrimary?: boolean;
   assignedAt: string;

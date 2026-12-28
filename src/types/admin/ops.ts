@@ -60,6 +60,8 @@ export interface PsychologistStatusResult {
   id: string;
   status: PsychologistStatus;
   closedRequests: number;
+  /** A departure only: requests nobody concluded, kept open in the "To reassign" list. */
+  pendingRequests?: number;
   affectedPatients: number;
   uncovered: boolean;
   /** Only when an active clinician left: alerts handed to a colleague, and those with nobody to take them. */

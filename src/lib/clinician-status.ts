@@ -12,7 +12,10 @@ export function statusConfirmText(action: Exclude<PsychologistStatus, "PENDING">
   const kept = action === "DEACTIVATED"
     ? `Their ${count(followUps, "follow-up")} stay${followUps === 1 ? "s" : ""} open and go${followUps === 1 ? "es" : ""} to the "${TO_REASSIGN_LABEL}" list in Care assignments.`
     : `Their ${count(followUps, "follow-up")} stay${followUps === 1 ? "s" : ""} open until you book cover or reassign.`;
-  return `${out} ${kept} Nothing ends by itself, except requests still waiting for the clinician or the patient, which are closed.`;
+  const requests = action === "DEACTIVATED"
+    ? "Requests still waiting for the clinician or the patient go to the same list. Nothing ends by itself."
+    : "Nothing ends by itself, except requests still waiting for the clinician or the patient, which are closed.";
+  return `${out} ${kept} ${requests}`;
 }
 
 /** The toast after a status change. A departure always says both alert counts, zero included. */
@@ -23,6 +26,7 @@ export function statusResultMessage(r: PsychologistStatusResult): string {
     `Clinician ${r.status.toLowerCase()}`,
     left ? `${count(r.affectedPatients, "follow-up")} to reassign` : count(r.affectedPatients, "active patient"),
   ];
+  if (r.pendingRequests) parts.push(`${count(r.pendingRequests, "waiting request")} to reassign`);
   if (r.closedRequests) parts.push(`${count(r.closedRequests, "open request")} closed`);
   if (r.uncovered) parts.push("NO COVER");
   // Absent when the clinician was already suspended: their alerts left then.

@@ -282,16 +282,17 @@ function AssignmentsTab({ focus }: { focus?: string }) {
   );
 }
 
-/** ACTIVE follow-ups of departed clinicians: a row stays until the new clinician and then the patient have accepted. */
+/** Follow-ups and waiting requests of departed clinicians: a row stays until the new clinician and then the patient have accepted. */
 function ToReassignTab() {
   const list = useListState<AssignmentFilters>({ toReassign: true }, 20);
-  const [reassigning, setReassigning] = useState<string | null>(null);
+  const [reassigning, setReassigning] = useState<PatientAssignment | null>(null);
   const q = useApiQuery(["assignments", "list", list.params], () => assignmentsApi.list(list.params), { keepPrevious: true });
 
   const columns: Column<PatientAssignment>[] = [
     { id: "patient", header: "Patient code", hideable: false, cell: (a) => <span className="font-mono text-xs">{patientRef(a.user.patientNumber)}</span> },
     { id: "clinician", header: "Departed clinician", cell: (a) => fullName(a.psychologist) },
-    { id: "since", header: "Follow-up since", cell: (a) => formatDate(a.consentedAt ?? a.assignedAt) },
+    { id: "stage", header: "Stage", cell: (a) => <><StatusBadge value={a.stage} meta={ASSIGNMENT_STAGE_META} />{a.stage !== "ACTIVE" && a.transferFromId && <p className="mt-0.5 text-xs text-muted-foreground">Transfer from a colleague</p>}</> },
+    { id: "since", header: "Since", cell: (a) => formatDate(a.consentedAt ?? a.assignedAt) },
     {
       id: "primary",
       header: "Other primary clinician",
@@ -304,7 +305,7 @@ function ToReassignTab() {
       align: "right",
       cell: (a) => (
         <Can permission="assignments.manage">
-          <Button variant="outline" size="sm" onClick={() => setReassigning(a.user.id)}>
+          <Button variant="outline" size="sm" onClick={() => setReassigning(a)}>
             Reassign
           </Button>
         </Can>
@@ -324,7 +325,7 @@ function ToReassignTab() {
         error={q.error}
         onRetry={q.refetch}
         emptyTitle="Nothing to reassign"
-        emptyDescription="No follow-up is still held by a deactivated clinician."
+        emptyDescription="No follow-up or request is still held by a deactivated clinician."
       />
       {q.data && (
         <Pagination
@@ -336,7 +337,7 @@ function ToReassignTab() {
           isFetching={q.isFetching}
         />
       )}
-      {reassigning && <AssignDialog open onOpenChange={(o) => !o && setReassigning(null)} patientId={reassigning} primary />}
+      {reassigning && <AssignDialog open onOpenChange={(o) => !o && setReassigning(null)} patientId={reassigning.user.id} primary={reassigning.stage === "ACTIVE" || !!reassigning.transferFromId || hasNoPrimaryWarning(reassigning.patientHasPrimary)} />}
     </Card>
   );
 }

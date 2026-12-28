@@ -10,19 +10,24 @@ describe("statusConfirmText", () => {
     const text = statusConfirmText("DEACTIVATED", "Ana Diaz", 3);
     assert.match(text, /Their 3 follow-ups stay open and go to the "To reassign" list/);
     assert.match(text, /move at once to a replacement/);
-    assert.match(text, /Nothing ends by itself, except requests/);
+    assert.match(text, /Requests still waiting for the clinician or the patient go to the same list\. Nothing ends by itself\.$/);
   });
 
   it("does not send a suspended clinician's follow-ups to the list", () => {
     const text = statusConfirmText("SUSPENDED", "Ana Diaz", 1);
     assert.match(text, /Their 1 follow-up stays open until you book cover or reassign/);
     assert.doesNotMatch(text, /To reassign/);
+    assert.match(text, /except requests .* which are closed/);
   });
 });
 
 describe("statusResultMessage", () => {
   it("says the follow-ups to reassign and both alert counts", () => {
     assert.equal(statusResultMessage(result), "Clinician deactivated · 3 follow-ups to reassign · 2 alerts handed over · 0 alerts with nobody");
+  });
+
+  it("says the waiting requests to reassign", () => {
+    assert.match(statusResultMessage({ ...result, pendingRequests: 1 }), /3 follow-ups to reassign · 1 waiting request to reassign/);
   });
 
   it("omits alert counts the API did not send", () => {
