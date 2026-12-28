@@ -1,5 +1,6 @@
 "use client";
 
+import { notificationText } from "@/lib/notification-text";
 import { useT } from "@/i18n/I18nProvider";
 import { AlertTriangle, CheckCircle2, TrendingDown, TrendingUp } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -45,7 +46,7 @@ function DriftSection() {
                 <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden />
                 <div>
                   <p className="text-sm font-semibold text-destructive">{t("Drift detected")}</p>
-                  <p className="text-[13px] text-destructive/90">{d.alert ? t(d.alert) : t("Crisis rate exceeds the drift threshold.")} {t("Review recent crisis events and false positives.")}</p>
+                  <p className="text-[13px] text-destructive/90">{d.alert ? notificationText(d.alert, t) : t("Crisis rate exceeds the drift threshold.")} {t("Review recent crisis events and false positives.")}</p>
                 </div>
               </div>
             ) : (

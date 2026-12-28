@@ -8,6 +8,7 @@ import { ListCard } from "@/components/admin/shared/list-card";
 import { PageHeader } from "@/components/admin/shared/page-header";
 import { useApiQuery } from "@/hooks/admin/use-api-query";
 import { useListState } from "@/hooks/admin/use-list-state";
+import { LANGUAGE_LABELS } from "@/lib/constants/status";
 import { clinicRequestsApi } from "@/lib/api/operations";
 import { formatDate } from "@/lib/formatters";
 import type { ClinicAccessRequest, PageQuery } from "@/types/admin";
@@ -50,7 +51,7 @@ const columnsFor = (t: T): Column<ClinicAccessRequest>[] => [
         <span className="text-muted-foreground">—</span>
       ),
   },
-  { id: "language", header: t("Language"), hideBelow: "lg", cell: (r) => (r.language === "AR" ? t("Arabic") : t("English")) },
+  { id: "language", header: t("Language"), hideBelow: "lg", cell: (r) => t(LANGUAGE_LABELS[r.language]) },
   { id: "received", header: t("Received"), cell: (r) => formatDate(r.createdAt) },
 ];
 

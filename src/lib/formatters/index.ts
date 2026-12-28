@@ -54,16 +54,19 @@ export function formatMoney(value: DecimalValue | null | undefined, currency = "
   }
 }
 
+/** "16.7%" in English, "16,7 %" in French. */
+const percent = (value: number, digits: number) => (locale === "fr" ? `${value.toFixed(digits).replace(".", ",")} %` : `${value.toFixed(digits)}%`);
+
 /** `ratio` in 0..1 */
 export function formatRatio(ratio: number | null | undefined, digits = 1): string {
   if (ratio === null || ratio === undefined || Number.isNaN(ratio)) return EMPTY;
-  return `${(ratio * 100).toFixed(digits)}%`;
+  return percent(ratio * 100, digits);
 }
 
 /** `value` already in 0..100 */
 export function formatPercent(value: number | null | undefined, digits = 1): string {
   if (value === null || value === undefined || Number.isNaN(value)) return EMPTY;
-  return `${value.toFixed(digits)}%`;
+  return percent(value, digits);
 }
 
 /** Parses backend percentage strings such as "3.20%". */

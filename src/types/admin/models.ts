@@ -513,7 +513,7 @@ export interface ClinicAccessRequest {
   country: "AE" | "TN";
   phone: string | null;
   message: string | null;
-  language: "EN" | "AR";
+  language: Language;
   createdAt: string;
 }
 

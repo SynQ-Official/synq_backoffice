@@ -139,7 +139,7 @@ function Rules() {
           <div key={rule.id} className="flex items-start justify-between gap-4 p-4">
             <div className="min-w-0">
               <p className="font-mono text-xs">{rule.id}</p>
-              <p className="mt-0.5 text-sm text-muted-foreground">{rule.description}</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">{t(rule.description)}</p>
             </div>
             {canToggle(rule) ? (
               <Switch aria-label={t("Enable {id}", { id: rule.id })} checked={rule.enabled} disabled={toggle.isPending} onCheckedChange={(enabled) => void toggle.mutate({ id: rule.id, enabled })} />
