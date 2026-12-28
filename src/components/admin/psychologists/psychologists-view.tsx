@@ -215,7 +215,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
               <Button variant="outline" size="sm" onClick={() => setEditing(true)}><Pencil /> Edit</Button>
               <ResendLinkButton id={p.id} />
               {p.status === "ACTIVE" && <Button variant="outline" size="sm" onClick={() => setAction("SUSPENDED")}><ShieldAlert /> Suspend</Button>}
-              {p.status === "ACTIVE" && <Button variant="destructive" size="sm" onClick={() => setAction("DEACTIVATED")}>Deactivate</Button>}
+              {(p.status === "ACTIVE" || p.status === "SUSPENDED") && <Button variant="destructive" size="sm" onClick={() => setAction("DEACTIVATED")}>Deactivate</Button>}
               {(p.status === "SUSPENDED" || p.status === "DEACTIVATED") && <Button size="sm" onClick={() => setAction("ACTIVE")}><ShieldCheck /> Reactivate</Button>}
               {p.status === "PENDING" && <Button size="sm" asChild><Link href={`/admin/licenses?focus=${p.id}`}><ShieldCheck /> Verify licence</Link></Button>}
             </Can>

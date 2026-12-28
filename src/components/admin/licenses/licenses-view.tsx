@@ -177,9 +177,10 @@ export function LicensesView({ focus }: { focus?: string }) {
   const focused = useApiQuery(["psychologists", "licenses", "focus", focus], () => psychologistsApi.get(focus!), { enabled: !!focus });
   const focusedEntry = focused.data;
   // Adjusted during render (not in an effect): a new deep-linked clinician opens its verification once.
-  const [openedFocus, setOpenedFocus] = useState<Target | undefined>(undefined);
-  if (focusedEntry && focusedEntry !== openedFocus) {
-    setOpenedFocus(focusedEntry);
+  const [openedFocus, setOpenedFocus] = useState<string | undefined>(undefined);
+  // By id: the refetch after a verification returns a new object for the same clinician.
+  if (focusedEntry && focusedEntry.id !== openedFocus) {
+    setOpenedFocus(focusedEntry.id);
     setVerifying(focusedEntry);
   }
 
