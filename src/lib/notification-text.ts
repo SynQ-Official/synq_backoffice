@@ -79,11 +79,17 @@ export function notificationText(text: string | null | undefined, t: T): string 
   if (t.locale !== "fr") return text;
   const known = t(text);
   if (known !== text) return known;
+  const found = PATTERNS.find(([pattern]) => pattern.test(text));
+  return found ? text.replace(found[0], found[1]) : text;
+}
+
+/** An issue of the system page: "<component> is down: <detail>", or any text notificationText knows. Never used on typed messages. */
+export function healthText(text: string, t: T): string {
+  if (t.locale !== "fr") return text;
   const down = /^(.+?) is (down|degraded)(?:: ([\s\S]*))?$/.exec(text);
   if (down) {
     const [, label, state, detail] = down;
     return `${t(label)} : ${state === "down" ? "hors service" : "dégradé"}${detail ? ` (${notificationText(detail, t)})` : ""}`;
   }
-  const found = PATTERNS.find(([pattern]) => pattern.test(text));
-  return found ? text.replace(found[0], found[1]) : text;
+  return notificationText(text, t);
 }

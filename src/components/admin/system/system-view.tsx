@@ -1,6 +1,6 @@
 "use client";
 
-import { notificationText } from "@/lib/notification-text";
+import { healthText, notificationText } from "@/lib/notification-text";
 import { msg } from "@/i18n/translate";
 import Link from "next/link";
 import {
@@ -92,7 +92,7 @@ function IssueRow({ issue }: { issue: HealthIssue }) {
   return (
     <li className="flex flex-wrap items-center gap-2 text-[13px]">
       <Badge tone={issue.severity === "critical" ? "danger" : "warning"}>{issue.severity === "critical" ? t("Critical") : t("Warning")}</Badge>
-      <span className="min-w-0 flex-1">{notificationText(issue.message, t)}</span>
+      <span className="min-w-0 flex-1">{healthText(issue.message, t)}</span>
       {link && (
         <Link href={link.href} className="text-xs font-medium text-primary underline-offset-2 hover:underline">
           {t(link.label)}
@@ -351,7 +351,7 @@ function EnginesTab() {
         <Link href="/admin/model-drift" className="text-primary underline-offset-2 hover:underline">{t("Detection quality")}</Link> {t("page.")}
       </p>
       {data?.warnings.map((w) => (
-        <div key={w} className="rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-[13px]">{notificationText(w, t)}</div>
+        <div key={w} className="rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-[13px]">{healthText(w, t)}</div>
       ))}
       {(["mira", "journal", "checkin", "spark"] as const).map((name) =>
         data ? (
