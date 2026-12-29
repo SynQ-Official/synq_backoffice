@@ -15,3 +15,6 @@ export function I18nProvider({ locale, children }: { locale: Locale; children: R
 }
 
 export const useT = () => useContext(I18nContext);
+
+/** The spoken name of a dialog's close button, for the base components. */
+export const CloseLabel = () => useT()("Close");
