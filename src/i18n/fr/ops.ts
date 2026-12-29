@@ -609,6 +609,8 @@ export const ops: Record<string, string> = {
   "Overdue alerts have no clinician who can take them now. Open the alert queue now.": "Des alertes en retard n’ont aucun clinicien pouvant les prendre maintenant. Ouvrez la file des alertes maintenant.",
   "An alert needs a clinician and none can take it right now. Open the alert queue now.": "Une alerte demande un clinicien et aucun ne peut la prendre pour le moment. Ouvrez la file des alertes maintenant.",
   "An alert was left unresolved and no clinician can take it now. Open the alert queue now.": "Une alerte est restée non résolue et aucun clinicien ne peut la prendre maintenant. Ouvrez la file des alertes maintenant.",
+  "Earlier crises are still open": "D’anciennes crises sont toujours ouvertes",
+  "Response time exceeded: earlier crises still open": "Délai de réponse dépassé : d’anciennes crises sont toujours ouvertes",
   "Crisis with no clinician": "Crise sans clinicien",
   "A crisis has no clinician any more. Open Crisis events now.": "Une crise n’a plus de clinicien. Ouvrez les événements de crise maintenant.",
   "A crisis reached no clinician. Open Crisis events now.": "Une crise n’a atteint aucun clinicien. Ouvrez les événements de crise maintenant.",
