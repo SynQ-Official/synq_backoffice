@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminSession } from "@/components/admin/providers/admin-session-provider";
 import { useT } from "@/i18n/I18nProvider";
 import type { T } from "@/i18n/translate";
 import Link from "next/link";
@@ -105,7 +106,9 @@ const columnsFor = (t: T): Column<AdminUser>[] => [
 export function UsersList() {
   const t = useT();
   const router = useRouter();
-  const columns = columnsFor(t);
+  // SUPPORT never receives health data (the API refuses it): no column or filter for it.
+  const health = useAdminSession().admin.role !== "SUPPORT";
+  const columns = columnsFor(t).filter((c) => health || !["risk", "orientation", "crises"].includes(c.id));
   const list = useListState<Filters>(INITIAL, 20, { id: "users", urlKeys: URL_KEYS });
   const { filters, update } = list;
   const prefs = useTablePrefs("users");
@@ -139,8 +142,8 @@ export function UsersList() {
         <FilterBar onReset={list.reset} canReset={list.isFiltered}>
           <SearchInput value={filters.search ?? ""} onChange={(v) => update({ search: v || undefined })} placeholder={t("Search nickname or email")} />
           <SelectFilter label={t("Status")} value={filters.status} options={optionsFrom(USER_STATUSES, USER_STATUS_META)} onChange={(v) => update({ status: v as UserStatus })} />
-          <SelectFilter label={t("Risk")} value={filters.risk_level} options={optionsFrom(RISK_LEVELS, RISK_META)} onChange={(v) => update({ risk_level: v as RiskLevel })} />
-          <SelectFilter label={t("Orientation")} value={filters.detected_disease} options={optionsFrom(DISEASE_TYPES, DISEASE_LABELS)} onChange={(v) => update({ detected_disease: v as DiseaseType })} />
+          {health && <SelectFilter label={t("Risk")} value={filters.risk_level} options={optionsFrom(RISK_LEVELS, RISK_META)} onChange={(v) => update({ risk_level: v as RiskLevel })} />}
+          {health && <SelectFilter label={t("Orientation")} value={filters.detected_disease} options={optionsFrom(DISEASE_TYPES, DISEASE_LABELS)} onChange={(v) => update({ detected_disease: v as DiseaseType })} />}
           <SelectFilter label={t("Language")} value={filters.lang} options={optionsFrom(LANGUAGES, LANGUAGE_LABELS)} onChange={(v) => update({ lang: v as Language })} />
           <SelectFilter
             label={t("Active")}
@@ -153,6 +156,7 @@ export function UsersList() {
             ]}
             onChange={(v) => update({ last_active_days: v ? Number(v) : undefined })}
           />
+          {health && (
           <SelectFilter
             label={t("Crises")}
             allLabel={t("Any")}
@@ -163,6 +167,7 @@ export function UsersList() {
             ]}
             onChange={(v) => update({ min_crises: v ? Number(v) : undefined })}
           />
+          )}
           <DateRangeFilter value={{ from: filters.from, to: filters.to }} onChange={(r) => update({ from: r.from, to: r.to })} allLabel={t("Any sign-up date")} />
         </FilterBar>
         <DataTable

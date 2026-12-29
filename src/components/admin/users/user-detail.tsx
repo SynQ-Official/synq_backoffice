@@ -106,6 +106,7 @@ function ClosedContactSection({ userId }: { userId: string }) {
 }
 
 function OverviewTab({ user }: { user: AdminUserDetail }) {
+  const health = user.riskLevel !== undefined;
   const t = useT();
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -125,6 +126,7 @@ function OverviewTab({ user }: { user: AdminUserDetail }) {
         </DetailRow>
       </DetailSection>
       <div className="space-y-5">
+        {health && (
         <DetailSection title={t("Clinical metadata")}>
           <DetailRow label={t("Latest risk level")}>
             <RiskBadge level={user.riskLevel} />
@@ -132,6 +134,7 @@ function OverviewTab({ user }: { user: AdminUserDetail }) {
           <DetailRow label={t("Detected orientation")}>{user.detectedDisease ? t(DISEASE_LABELS[user.detectedDisease]) : t("Not determined")}</DetailRow>
           <DetailRow label={t("Crises detected")}>{formatNumber(user.crisisCount)}</DetailRow>
         </DetailSection>
+        )}
         <DetailSection title={t("Behavioural baseline")}>
           <DetailRow label={t("Baseline WPM")}>{formatNumber(user.baselineWpm, 1)}</DetailRow>
           <DetailRow label={t("Baseline backspace rate")}>{formatNumber(user.baselineBackspace, 2)}</DetailRow>
@@ -425,6 +428,8 @@ export function UserDetail({ userId }: { userId: string }) {
   if (!user) return <PageSkeleton />;
 
   const deleted = !!user.deletedAt;
+  // Absent for SUPPORT: the API returns no health data to it.
+  const health = user.riskLevel !== undefined;
   const hasActions = can("users.status") || can("users.update") || can("users.delete");
 
   return (
@@ -452,7 +457,7 @@ export function UserDetail({ userId }: { userId: string }) {
                 </p>
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
                   <StatusBadge value={user.status} meta={USER_STATUS_META} />
-                  <RiskBadge level={user.riskLevel} />
+                  {health && <RiskBadge level={user.riskLevel} />}
                   {deleted && <Badge tone="danger">{t("Deleted {date}", { date: formatDate(user.deletedAt) })}</Badge>}
                 </div>
               </div>
@@ -494,12 +499,12 @@ export function UserDetail({ userId }: { userId: string }) {
         </div>
         <dl className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3 xl:grid-cols-5">
           {[
-            { label: t("Risk level"), value: <RiskBadge level={user.riskLevel} /> },
+            ...(health ? [{ label: t("Risk level"), value: <RiskBadge level={user.riskLevel} /> },
             {
               label: t("Crises detected"),
               value: <span className={cn("tabular-nums", user.crisisCount > 0 && "text-serious")}>{formatNumber(user.crisisCount)}</span>,
             },
-            { label: t("Orientation"), value: user.detectedDisease ? t(DISEASE_LABELS[user.detectedDisease]) : t("Not determined") },
+            { label: t("Orientation"), value: user.detectedDisease ? t(DISEASE_LABELS[user.detectedDisease]) : t("Not determined") }] : []),
             { label: t("Last active"), value: user.lastActiveAt ? formatRelative(user.lastActiveAt) : t("Never") },
             { label: t("Language"), value: t(LANGUAGE_LABELS[user.language] ?? user.language) },
           ].map((fact) => (
