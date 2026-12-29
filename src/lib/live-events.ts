@@ -171,3 +171,14 @@ export function subscribeLiveEvents(onChange: () => void, options: LiveEventsOpt
     socket.disconnect();
   };
 }
+
+/**
+ * Runs on a fixed beat while the page is visible, whatever the live connection says: with Redis down the connection stays
+ * open and nothing arrives, so a new crisis would otherwise wait for a reload. Returns the stop function.
+ */
+export function startSafetyPoll(run: () => void, ms = 30_000): () => void {
+  const timer = setInterval(() => {
+    if (document.visibilityState === "visible") run();
+  }, ms);
+  return () => clearInterval(timer);
+}
