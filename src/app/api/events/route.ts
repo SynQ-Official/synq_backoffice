@@ -5,7 +5,7 @@ import { API_BASE, clientIpHeaders, withAdminToken } from "@/lib/auth/server-ses
 
 export const dynamic = "force-dynamic";
 
-const SSE_HEADERS = { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" };
+const SSE_HEADERS = { "Content-Type": "text/event-stream", "Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no" };
 
 export async function GET(req: NextRequest) {
   const lastEventId = req.headers.get("last-event-id");
