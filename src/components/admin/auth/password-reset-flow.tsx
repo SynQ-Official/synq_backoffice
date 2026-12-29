@@ -13,6 +13,7 @@ import { msg } from "@/i18n/translate";
 import { authApi, AuthError } from "@/lib/api/auth";
 import { errorText } from "@/lib/api/client";
 import { AuthLogo } from "./auth-layout";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 /** Mirrors the backend rule (8 characters minimum; bcrypt reads at most 72 bytes). The backend stays authoritative. */
 const PASSWORD_MIN = 8;
@@ -79,6 +80,7 @@ const IconBadge = ({ children }: { children: ReactNode }) => (
 );
 
 export function ForgotPasswordFlow() {
+  const hydrated = useHydrated();
   const t = useT();
   const [email, setEmail] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -145,7 +147,7 @@ export function ForgotPasswordFlow() {
         <>
           <Heading title={t("Forgot your password?")}>{t("Enter your admin email and we will send you a link to choose a new one.")}</Heading>
           {error && <ErrorAlert>{errorText(error, t)}</ErrorAlert>}
-          <form onSubmit={submit} className="space-y-4" noValidate>
+          <form method="post" onSubmit={submit} className="space-y-4" noValidate>
             <div className="space-y-1.5">
               <Label htmlFor="email">{t("Email")}</Label>
               <Input
@@ -167,7 +169,7 @@ export function ForgotPasswordFlow() {
                 </p>
               )}
             </div>
-            <Button type="submit" className="group h-11 w-full text-[15px]" loading={pending}>
+            <Button type="submit" disabled={!hydrated} className="group h-11 w-full text-[15px]" loading={pending}>
               {t("Send reset link")}
               {!pending && <ArrowRight className="transition-transform group-hover:translate-x-0.5" />}
             </Button>
@@ -225,6 +227,7 @@ function PasswordInput({ id, label, value, onChange, disabled, error }: { id: st
  * The token travelled in the URL once; it is removed from the address bar so it is not kept in history.
  */
 export function ResetPasswordFlow({ token }: { token: string | null }) {
+  const hydrated = useHydrated();
   const t = useT();
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -307,10 +310,10 @@ export function ResetPasswordFlow({ token }: { token: string | null }) {
     <Shell>
       <Heading title={t("Choose a new password")}>{t("Use at least {min} characters. Every session will be signed out.", { min: PASSWORD_MIN })}</Heading>
       {error && <ErrorAlert>{errorText(error, t)}</ErrorAlert>}
-      <form onSubmit={submit} className="space-y-4" noValidate>
+      <form method="post" onSubmit={submit} className="space-y-4" noValidate>
         <PasswordInput id="new-password" label={t("New password")} value={password} onChange={setPassword} disabled={pending} error={fieldError && !/match/.test(fieldError) ? t(fieldError, { min: PASSWORD_MIN }) : null} />
         <PasswordInput id="confirm-password" label={t("Confirm new password")} value={confirmation} onChange={setConfirmation} disabled={pending} error={fieldError && /match/.test(fieldError) ? t(fieldError) : null} />
-        <Button type="submit" className="group h-11 w-full text-[15px]" loading={pending}>
+        <Button type="submit" disabled={!hydrated} className="group h-11 w-full text-[15px]" loading={pending}>
           {t("Change password")}
           {!pending && <ArrowRight className="transition-transform group-hover:translate-x-0.5" />}
         </Button>

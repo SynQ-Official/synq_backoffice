@@ -18,6 +18,7 @@ import type { AdminPrincipal } from "@/types/admin";
 import { OtpField } from "./otp-field";
 import { TwoFactorSetup } from "./two-factor-setup";
 import { AuthLogo, StepIndicator } from "./auth-layout";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 type Step = "credentials" | "verify" | "setup";
 
@@ -55,6 +56,7 @@ function Alert({ tone, children }: { tone: "error" | "warning" | "info"; childre
 }
 
 export function SignInFlow() {
+  const hydrated = useHydrated();
   const t = useT();
   const router = useRouter();
   const params = useSearchParams();
@@ -156,7 +158,7 @@ export function SignInFlow() {
                 </div>
                 {reason && !error && <Alert tone={reason.tone}>{t(reason.text)}</Alert>}
                 {error && <Alert tone="error">{errorText(error, t)}</Alert>}
-                <form onSubmit={submitCredentials} className="space-y-4" noValidate>
+                <form method="post" onSubmit={submitCredentials} className="space-y-4" noValidate>
                   <div className="space-y-1.5">
                     <Label htmlFor="email">{t("Email")}</Label>
                     <Input
@@ -216,7 +218,7 @@ export function SignInFlow() {
                       </p>
                     )}
                   </div>
-                  <Button type="submit" className="group h-11 w-full text-[15px]" loading={pending}>
+                  <Button type="submit" disabled={!hydrated} className="group h-11 w-full text-[15px]" loading={pending}>
                     {t("Continue")}
                     {!pending && <ArrowRight className="transition-transform group-hover:translate-x-0.5" />}
                   </Button>

@@ -66,7 +66,7 @@ export function FormDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !isPending && onOpenChange(next)}>
       <DialogContent className={cn("sm:max-w-lg", className)}>
-        <form ref={formRef} onSubmit={handleSubmit} className="grid gap-5" noValidate>
+        <form method="post" ref={formRef} onSubmit={handleSubmit} className="grid gap-5" noValidate>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             {description && <DialogDescription>{description}</DialogDescription>}
