@@ -9,21 +9,20 @@ const fr = makeT("fr");
 const statusConfirmText = (action, name, followUps) => statusConfirmTextIn(action, name, followUps, en);
 const statusResultMessage = (value) => statusResultMessageIn(value, en);
 
-const result = { id: "p1", status: "DEACTIVATED", closedRequests: 0, affectedPatients: 3, uncovered: false, rerouted: 2, withoutRecipient: 0 };
+const result = { id: "p1", status: "DEACTIVATED", affectedPatients: 3, uncovered: false, rerouted: 2, withoutRecipient: 0 };
 
 describe("statusConfirmText", () => {
   it("says a departure keeps the follow-ups and lists them to reassign", () => {
     const text = statusConfirmText("DEACTIVATED", "Ana Diaz", 3);
     assert.match(text, /Their 3 follow-ups stay open and go to the "To reassign" list/);
     assert.match(text, /move at once to a replacement/);
-    assert.match(text, /Requests still waiting for the clinician or the patient go to the same list\. Nothing ends by itself\.$/);
+    assert.match(text, /Requests still waiting for the clinician or the patient stay open, in the "To reassign" list\. Nothing ends by itself\.$/);
   });
 
   it("does not send a suspended clinician's follow-ups to the list", () => {
     const text = statusConfirmText("SUSPENDED", "Ana Diaz", 1);
     assert.match(text, /Their 1 follow-up stays open until you book cover or reassign/);
-    assert.doesNotMatch(text, /To reassign/);
-    assert.match(text, /except requests .* which are closed/);
+    assert.match(text, /Requests still waiting .* stay open, in the "To reassign" list\. Nothing ends by itself\.$/);
   });
 });
 

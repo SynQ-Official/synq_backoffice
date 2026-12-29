@@ -59,8 +59,7 @@ export interface PsychologistDetail {
 export interface PsychologistStatusResult {
   id: string;
   status: PsychologistStatus;
-  closedRequests: number;
-  /** A departure only: requests nobody concluded, kept open in the "To reassign" list. */
+  /** Requests nobody concluded, kept open in the "To reassign" list. */
   pendingRequests?: number;
   affectedPatients: number;
   uncovered: boolean;

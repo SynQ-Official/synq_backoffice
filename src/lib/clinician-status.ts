@@ -11,9 +11,7 @@ export function statusConfirmText(action: Exclude<PsychologistStatus, "PENDING">
   const kept = action === "DEACTIVATED"
     ? t.n(followUps, 'Their {count} follow-up stays open and goes to the "{list}" list in Care assignments.', 'Their {count} follow-ups stay open and go to the "{list}" list in Care assignments.', { list: t(TO_REASSIGN_LABEL) })
     : t.n(followUps, "Their {count} follow-up stays open until you book cover or reassign.", "Their {count} follow-ups stay open until you book cover or reassign.");
-  const requests = action === "DEACTIVATED"
-    ? t("Requests still waiting for the clinician or the patient go to the same list. Nothing ends by itself.")
-    : t("Nothing ends by itself, except requests still waiting for the clinician or the patient, which are closed.");
+  const requests = t("Requests still waiting for the clinician or the patient stay open, in the \"{list}\" list. Nothing ends by itself.", { list: t(TO_REASSIGN_LABEL) });
   return `${out} ${kept} ${requests}`;
 }
 
@@ -26,7 +24,6 @@ export function statusResultMessage(r: PsychologistStatusResult, t: T): string {
     left ? t.n(r.affectedPatients, "{count} follow-up to reassign", "{count} follow-ups to reassign") : t.n(r.affectedPatients, "{count} active patient", "{count} active patients"),
   ];
   if (r.pendingRequests) parts.push(t.n(r.pendingRequests, "{count} waiting request to reassign", "{count} waiting requests to reassign"));
-  if (r.closedRequests) parts.push(t.n(r.closedRequests, "{count} open request closed", "{count} open requests closed"));
   if (r.uncovered) parts.push(t("NO COVER"));
   // Absent when the clinician was already suspended: their alerts left then.
   if (r.rerouted !== undefined && (left || r.rerouted)) parts.push(t.n(r.rerouted, "{count} alert handed over", "{count} alerts handed over"));
