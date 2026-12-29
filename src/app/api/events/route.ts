@@ -5,6 +5,7 @@ import { API_BASE, clientIpHeaders, withAdminToken } from "@/lib/auth/server-ses
 
 export const dynamic = "force-dynamic";
 
+const NO_STORE = { "Cache-Control": "no-store" };
 const SSE_HEADERS = { "Content-Type": "text/event-stream", "Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no" };
 
 export async function GET(req: NextRequest) {
@@ -26,9 +27,9 @@ export async function GET(req: NextRequest) {
       }),
     );
   } catch {
-    return new NextResponse(null, { status: 502 });
+    return new NextResponse(null, { status: 502, headers: NO_STORE });
   }
-  if (!res) return new NextResponse(null, { status: 401 });
-  if (!res.ok || !res.body) return new NextResponse(null, { status: res.status });
+  if (!res) return new NextResponse(null, { status: 401, headers: NO_STORE });
+  if (!res.ok || !res.body) return new NextResponse(null, { status: res.status, headers: NO_STORE });
   return new NextResponse(res.body, { headers: SSE_HEADERS });
 }
