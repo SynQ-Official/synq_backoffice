@@ -137,9 +137,10 @@ async function withEnrollmentToken(call: (token: string) => Promise<Response>) {
   return withAdminToken(call);
 }
 
-async function enable2fa() {
+async function enable2fa(req: NextRequest) {
+  const { password } = await readBody<{ password: string }>(req);
   const res = await withEnrollmentToken((token) =>
-    backend("/auth/admin/2fa/enable", { method: "POST", headers: { Authorization: `Bearer ${token}` } }),
+    backend("/auth/admin/2fa/enable", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ password }) }),
   );
   if (!res) return json({ message: "Your session expired. Please sign in again." }, 401);
   const payload = await readJson(res);
@@ -230,7 +231,7 @@ async function handle(action: string, req: NextRequest) {
       case "2fa-verify":
         return await verify2fa(req);
       case "2fa-enable":
-        return await enable2fa();
+        return await enable2fa(req);
       case "2fa-confirm":
         return await confirm2fa(req);
       case "refresh":

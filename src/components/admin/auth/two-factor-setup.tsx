@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, type FormEvent } from "react";
 import { AlertCircle, Check, Copy, Download, KeyRound, ScanLine, ShieldCheck, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -34,22 +34,20 @@ export function TwoFactorSetup({
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const [password, setPassword] = useState("");
   const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
   const [confirmedUser, setConfirmedUser] = useState<AdminPrincipal | null>(null);
   const [copiedAll, setCopiedAll] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
+  const start = (event: FormEvent) => {
+    event.preventDefault();
+    setLoadError(null);
     authApi
-      .enable2fa()
-      .then((data) => !cancelled && setEnrollment(data))
-      .catch((e: AuthError) => !cancelled && setLoadError(e.message));
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt]);
+      .enable2fa(password)
+      .then(setEnrollment)
+      .catch((e: AuthError) => setLoadError(e.message));
+  };
 
   const confirm = async (token: string) => {
     if (token.length !== 6 || pending) return;
@@ -103,29 +101,29 @@ export function TwoFactorSetup({
     URL.revokeObjectURL(url);
   };
 
-  if (loadError) {
+  // The current password first, even with an open session.
+  if (!enrollment) {
     return (
-      <div className="space-y-4">
-        <p role="alert" className="flex items-start gap-2 rounded-lg border border-destructive-border bg-destructive-soft px-3 py-2.5 text-sm text-destructive">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          {errorText(loadError, t)}
-        </p>
+      <form method="post" onSubmit={start} className="space-y-4">
+        {loadError && (
+          <p role="alert" className="flex items-start gap-2 rounded-lg border border-destructive-border bg-destructive-soft px-3 py-2.5 text-sm text-destructive">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            {errorText(loadError, t)}
+          </p>
+        )}
+        <label className="block space-y-1 text-sm">
+          <span>{t("Password")}</span>
+          <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2" />
+        </label>
         <div className="flex gap-2">
           {onCancel && (
-            <Button variant="outline" onClick={onCancel}>
+            <Button type="button" variant="outline" onClick={onCancel}>
               {t("Back")}
             </Button>
           )}
-          <Button
-            onClick={() => {
-              setLoadError(null);
-              setAttempt((n) => n + 1);
-            }}
-          >
-            {t("Try again")}
-          </Button>
+          <Button type="submit" disabled={!password}>{t("Continue")}</Button>
         </div>
-      </div>
+      </form>
     );
   }
 
