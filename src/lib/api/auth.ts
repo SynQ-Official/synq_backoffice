@@ -51,4 +51,6 @@ export const authApi = {
   forgotPassword: (email: string) => call<{ status: string }>("forgot-password", { body: { email } }),
   resetPassword: (token: string, password: string, confirmPassword: string) =>
     call<{ status: string }>("reset-password", { body: { token, password, confirmPassword } }),
+  /** "invalid_link" (or "validation") on the error: the link is unusable. */
+  unlock: (token: string) => call<{ status: string }>("unlock", { body: { token } }),
 };

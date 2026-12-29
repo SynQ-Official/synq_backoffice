@@ -4,7 +4,7 @@ import { ACCESS_COOKIE, REFRESH_COOKIE, SIGNIN_PATH } from "@/lib/auth/constants
 /** A form sent by GET before hydration leaves the password in the address: such a key never reaches a page. */
 const SECRET_PARAM = /^(?:password|passwd|pwd|confirmPassword|newPassword|currentPassword|otp)$/i;
 /** On these pages only the keys they really read survive. */
-const CREDENTIAL_PAGE = /\/(?:signin|forgot-password|reset-password)\/?$/;
+const CREDENTIAL_PAGE = /\/(?:signin|forgot-password|reset-password|unlock)\/?$/;
 const KEPT_PARAMS = ["next", "redirect", "reason", "role", "from", "lang", "token", "notice"];
 const SIGN_IN_PAGE = /\/signin\/?$/;
 

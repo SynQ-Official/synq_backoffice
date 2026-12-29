@@ -321,3 +321,64 @@ export function ResetPasswordFlow({ token }: { token: string | null }) {
     </Shell>
   );
 }
+
+/** The link is not consumed on load (mail scanners open links): only the button does. `token` null: malformed link. */
+export function UnlockFlow({ token }: { token: string | null }) {
+  const hydrated = useHydrated();
+  const t = useT();
+  const [state, setState] = useState<"ready" | "done" | "unusable">(token ? "ready" : "unusable");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
+
+  const unlock = async () => {
+    if (!token) return;
+    setPending(true);
+    setError(null);
+    try {
+      await authApi.unlock(token);
+      setState("done");
+    } catch (err) {
+      const failure = err as AuthError;
+      if (failure.code === "invalid_link" || failure.code === "validation") setState("unusable");
+      else setError(failure.message);
+    } finally {
+      setPending(false);
+    }
+  };
+
+  if (state === "ready") {
+    return (
+      <Shell>
+        <Heading title={t("Unblock this device")}>{t("Sign-in was locked after too many failed attempts: confirm to sign in again from this device.")}</Heading>
+        {error && <ErrorAlert>{errorText(error, t)}</ErrorAlert>}
+        <Button type="button" onClick={() => void unlock()} disabled={!hydrated} loading={pending} className="h-11 w-full text-[15px]">
+          {t("Unblock this device")}
+        </Button>
+      </Shell>
+    );
+  }
+
+  const done = state === "done";
+  return (
+    <Shell>
+      <Heading
+        icon={<IconBadge>{done ? <CheckCircle2 className="size-5" aria-hidden /> : <TriangleAlert className="size-5" aria-hidden />}</IconBadge>}
+        title={done ? t("Device unblocked") : t("This link no longer works")}
+      >
+        <span role={done ? "status" : "alert"}>{done ? t("You can sign in from this device again.") : t("The unlock link is invalid, was already used, or has expired.")}</span>
+      </Heading>
+      <Button asChild className="h-11 w-full text-[15px]">
+        <Link href="/auth/admin/signin">{t("Go to sign in")}</Link>
+      </Button>
+      {!done && (
+        <Button asChild variant="ghost" className="w-full">
+          <Link href="/forgot-password">{t("Forgot your password?")}</Link>
+        </Button>
+      )}
+    </Shell>
+  );
+}

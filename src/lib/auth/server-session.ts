@@ -1,6 +1,6 @@
 import { cookies, headers } from "next/headers";
 import type { AdminPrincipal } from "@/types/admin";
-import { ACCESS_COOKIE, BACKEND_REFRESH_COOKIE, PENDING_COOKIE, REFRESH_COOKIE } from "./constants";
+import { ACCESS_COOKIE, BACKEND_REFRESH_COOKIE, DEVICE_COOKIE, PENDING_COOKIE, REFRESH_COOKIE } from "./constants";
 import { trustedIpHeaders } from "./client-ip";
 
 /**
@@ -102,6 +102,17 @@ export async function persistSession(session: BackendSession) {
     });
   }
   jar.delete(PENDING_COOKIE);
+}
+
+export async function getDeviceToken(): Promise<string | undefined> {
+  return (await cookies()).get(DEVICE_COOKIE)?.value;
+}
+
+/** Keeps the `device_token` of an API answer (already unwrapped) in its cookie; it is never put in our own answers. */
+export async function rememberDevice(data: unknown) {
+  const token = (data as { device_token?: unknown } | null)?.device_token;
+  if (typeof token !== "string") return;
+  (await cookies()).set(DEVICE_COOKIE, token, { httpOnly: true, secure: isProd, sameSite: "strict", path: "/", maxAge: 90 * 24 * 60 * 60 });
 }
 
 export async function clearSession() {
