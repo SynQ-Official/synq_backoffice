@@ -44,6 +44,7 @@ export const API_TEXTS = [
 
 /** Texts with a variable part: English pattern, French with $1… */
 const PATTERNS: Array<[RegExp, string]> = [
+  [/^(\d+) alert e-mails could not be delivered since (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) UTC\. Check the queue and contact the recipients\.$/, "$1 e-mails d’alerte n’ont pas pu être délivrés depuis le $2 (UTC). Vérifiez la file et contactez les destinataires."],
   [/^Patient (.+) closed their account while a crisis is open\. Their contact details stay on the alert until it is handled\.$/, "Le patient $1 a fermé son compte alors qu’une crise est ouverte. Ses coordonnées restent sur l’alerte jusqu’à son traitement."],
   [/^Patient (.+) closed their account while a crisis is open\. No clinician holds it: their contact details are on the patient's page until it is handled\.$/, "Le patient $1 a fermé son compte alors qu’une crise est ouverte. Aucun clinicien ne la prend en charge : ses coordonnées sont sur la fiche du patient jusqu’à son traitement."],
   [/^(.+) asked for access to SynQ\.$/, "$1 a demandé l’accès à SynQ."],
