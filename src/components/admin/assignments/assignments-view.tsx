@@ -295,7 +295,7 @@ function ToReassignTab() {
 
   const columns: Column<PatientAssignment>[] = [
     { id: "patient", header: t("Patient code"), hideable: false, cell: (a) => <span className="font-mono text-xs">{patientRef(a.user.patientNumber)}</span> },
-    { id: "clinician", header: t("Departed clinician"), cell: (a) => fullName(a.psychologist, t) },
+    { id: "clinician", header: t("Unavailable clinician"), cell: (a) => fullName(a.psychologist, t) },
     { id: "stage", header: t("Stage"), cell: (a) => <><StatusBadge value={a.stage} meta={ASSIGNMENT_STAGE_META} />{a.stage !== "ACTIVE" && a.transferFromId && <p className="mt-0.5 text-xs text-muted-foreground">{t("Transfer from a colleague")}</p>}</> },
     { id: "since", header: t("Since"), cell: (a) => formatDate(a.consentedAt ?? a.assignedAt) },
     {

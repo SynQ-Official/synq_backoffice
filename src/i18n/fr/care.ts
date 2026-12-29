@@ -242,7 +242,7 @@ export const care: Record<string, string> = {
   "{patient} will no longer be followed by {clinician}.": "{patient} ne sera plus suivi par {clinician}.",
   "Why is this assignment ending?": "Pourquoi ce suivi prend-il fin ?",
   "Patient code": "Code patient",
-  "Departed clinician": "Clinicien parti",
+  "Unavailable clinician": "Clinicien indisponible",
   "Transfer from a colleague": "Transfert depuis un collègue",
   "Since": "Depuis",
   "Other primary clinician": "Autre clinicien référent",
