@@ -1,6 +1,7 @@
 "use client";
 
 import { REGEXP_ONLY_DIGITS } from "input-otp";
+import { useT } from "@/i18n/I18nProvider";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 
 /** 6-digit TOTP input; calls onComplete when all digits are entered. */
@@ -15,6 +16,7 @@ export function OtpField({
   onComplete?: (value: string) => void;
   disabled?: boolean;
 }) {
+  const t = useT();
   return (
     <InputOTP
       maxLength={6}
@@ -24,7 +26,7 @@ export function OtpField({
       onComplete={onComplete}
       disabled={disabled}
       autoFocus
-      aria-label="6-digit verification code"
+      aria-label={t("6-digit verification code")}
       containerClassName="justify-center"
     >
       <InputOTPGroup>

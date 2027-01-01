@@ -1,7 +1,13 @@
 // Run with: node --test src/lib/emergency.test.mjs   (Node 22.6+ strips the TypeScript types itself; no extra dependency)
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { absenceLabel, caseSteps, patientLabel, reasonError, REASON_MAX, REASON_MIN } from "./emergency.ts";
+import { absenceLabel as absenceLabelIn, caseSteps, patientLabel, reasonError as reasonErrorIn, REASON_MAX, REASON_MIN } from "./emergency.ts";
+import { makeT } from "../i18n/translate.ts";
+
+const en = makeT("en");
+const fr = makeT("fr");
+const reasonError = (text) => reasonErrorIn(text, en);
+const absenceLabel = (kind) => absenceLabelIn(kind, en);
 
 describe("reasonError", () => {
   it("requires a reason", () => {
@@ -38,5 +44,12 @@ describe("patientLabel / caseSteps", () => {
   it("knows which steps of a case are done", () => {
     assert.deepEqual(caseSteps({ transferredAt: null, crisisEventId: null }), { transferred: false, sosRaised: false });
     assert.deepEqual(caseSteps({ transferredAt: "2026-11-22T10:00:00Z", crisisEventId: "c1" }), { transferred: true, sosRaised: true });
+  });
+});
+
+describe("in French", () => {
+  it("builds the sentence in French", () => {
+    assert.equal(reasonErrorIn("", fr), "Un motif est obligatoire.");
+    assert.equal(absenceLabelIn("LEAVE", fr), "En congé");
   });
 });

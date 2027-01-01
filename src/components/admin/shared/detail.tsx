@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Check, Copy, ShieldCheck } from "lucide-react";
+import { useT } from "@/i18n/I18nProvider";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -60,6 +61,7 @@ export function DetailRow({ label, children }: { label: string; children: ReactN
 
 /** Monospace identifier with copy-to-clipboard. */
 export function CopyableId({ value, display }: { value: string; display?: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -72,7 +74,7 @@ export function CopyableId({ value, display }: { value: string; display?: string
         });
       }}
       className="inline-flex max-w-full items-center gap-1 rounded px-1 font-mono text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-      title="Copy identifier"
+      title={t("Copy identifier")}
     >
       <span className="truncate">{display ?? value}</span>
       {copied ? <Check className="size-3 shrink-0 text-success" /> : <Copy className="size-3 shrink-0" />}
@@ -82,9 +84,10 @@ export function CopyableId({ value, display }: { value: string; display?: string
 
 /** Words that flagged a crisis, shown only when the API returns some. */
 export function CrisisWordsRow({ words }: { words?: string[] | null }) {
+  const t = useT();
   if (!words?.length) return null;
   return (
-    <DetailRow label="Crisis words">
+    <DetailRow label={t("Crisis words")}>
       <span className="flex flex-wrap justify-end gap-1">
         {words.map((word) => (
           <Badge key={word} tone="outline">{word}</Badge>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { useT } from "@/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,9 +24,10 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "Confirm",
+  confirmLabel,
   destructive,
   reason,
+  confirmDisabled,
   onConfirm,
   isPending,
   children,
@@ -37,10 +39,13 @@ export function ConfirmDialog({
   confirmLabel?: string;
   destructive?: boolean;
   reason?: { label: string; placeholder?: string; maxLength?: number; required?: boolean };
+  /** Holds the confirmation back (for example while the data it confirms is still loading). */
+  confirmDisabled?: boolean;
   onConfirm: (reason: string) => Promise<boolean | void> | boolean | void;
   isPending?: boolean;
   children?: ReactNode;
 }) {
+  const t = useT();
   const [value, setValue] = useState("");
   const trimmed = value.trim();
   const reasonMissing = !!reason && reason.required !== false && trimmed.length === 0;
@@ -53,7 +58,7 @@ export function ConfirmDialog({
   };
 
   const submit = async () => {
-    if (reasonMissing || tooLong) return;
+    if (reasonMissing || tooLong || confirmDisabled) return;
     const ok = await onConfirm(trimmed);
     if (ok !== false) {
       setValue("");
@@ -82,7 +87,7 @@ export function ConfirmDialog({
               autoFocus
             />
             <div className="flex justify-between text-xs text-muted-foreground">
-              <span>Recorded in the admin audit log.</span>
+              <span>{t("Recorded in the admin audit log.")}</span>
               {reason.maxLength && (
                 <span className={tooLong ? "text-destructive" : undefined}>
                   {value.length}/{reason.maxLength}
@@ -93,15 +98,15 @@ export function ConfirmDialog({
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => close(false)} disabled={isPending}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             variant={destructive ? "destructive" : "default"}
             onClick={submit}
             loading={isPending}
-            disabled={reasonMissing || tooLong}
+            disabled={reasonMissing || tooLong || confirmDisabled}
           >
-            {confirmLabel}
+            {confirmLabel ?? t("Confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

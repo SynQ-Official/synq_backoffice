@@ -1,6 +1,7 @@
 "use client";
 
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useT } from "@/i18n/I18nProvider";
 import { RISK_META, DISEASE_LABELS } from "@/lib/constants/status";
 import { formatDate, formatShortDate } from "@/lib/formatters";
 import type { RiskHistoryPoint, RiskLevel } from "@/types/admin";
@@ -15,6 +16,7 @@ const LEVELS: RiskLevel[] = ["LOW", "MODERATE", "HIGH", "CRITICAL"];
  * level's status colour; the line itself stays neutral.
  */
 export function RiskTrendChart({ points }: { points: RiskHistoryPoint[] }) {
+  const t = useT();
   const data = points.map((p) => ({
     id: p.id,
     at: p.completedAt ?? p.createdAt,
@@ -34,7 +36,7 @@ export function RiskTrendChart({ points }: { points: RiskHistoryPoint[] }) {
           domain={[0.5, 4.5]}
           ticks={[1, 2, 3, 4]}
           width={72}
-          tickFormatter={(v: number) => RISK_META[LEVELS[v - 1]]?.label ?? ""}
+          tickFormatter={(v: number) => (LEVELS[v - 1] ? t(RISK_META[LEVELS[v - 1]].label) : "")}
         />
         <Tooltip
           cursor={{ stroke: "var(--border-strong)" }}
@@ -45,9 +47,9 @@ export function RiskTrendChart({ points }: { points: RiskHistoryPoint[] }) {
               <ChartTooltipContent
                 title={formatDate(d.at)}
                 rows={[
-                  { label: "Risk level", value: RISK_META[d.level].label, color: RISK_META[d.level].chart },
-                  { label: "Orientation", value: d.orientation ? DISEASE_LABELS[d.orientation] : "—" },
-                  { label: "Confidence", value: d.confidence === null ? "—" : `${Math.round(d.confidence * 100)}%` },
+                  { label: t("Risk level"), value: t(RISK_META[d.level].label), color: RISK_META[d.level].chart },
+                  { label: t("Orientation"), value: d.orientation ? t(DISEASE_LABELS[d.orientation]) : "—" },
+                  { label: t("Confidence"), value: d.confidence === null ? "—" : `${Math.round(d.confidence * 100)}%` },
                 ]}
               />
             );

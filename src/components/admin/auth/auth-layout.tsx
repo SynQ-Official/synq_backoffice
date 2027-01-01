@@ -1,8 +1,11 @@
 import { Activity, Check, Lock, ScrollText, ShieldCheck } from "lucide-react";
 import Image from "next/image";
+import { useT } from "@/i18n/I18nProvider";
+import { msg } from "@/i18n/translate";
 import { cn } from "@/lib/utils";
 
 export function AuthLogo({ inverted, withWordmark }: { inverted?: boolean; withWordmark?: boolean }) {
+  const t = useT();
   return (
     <div className="flex items-center gap-2.5">
       <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-transparent">
@@ -23,7 +26,7 @@ export function AuthLogo({ inverted, withWordmark }: { inverted?: boolean; withW
             SynQ
           </span>
           <span className={`block text-[11px] font-medium ${inverted ? "text-auth-panel-muted" : "text-muted-foreground"}`}>
-            Clinical platform
+            {t("Clinical platform")}
           </span>
         </span>
       )}
@@ -32,13 +35,14 @@ export function AuthLogo({ inverted, withWordmark }: { inverted?: boolean; withW
 }
 
 const FEATURES = [
-  { icon: Lock, title: "Role-scoped access", text: "Every module and action is gated by your admin role." },
-  { icon: ScrollText, title: "Full audit trail", text: "Changes and sensitive views are written to the audit log." },
-  { icon: ShieldCheck, title: "Privacy by design", text: "Clinical content stays with clinicians — the console shows metadata only." },
+  { icon: Lock, title: msg("Role-scoped access"), text: msg("Every module and action is gated by your admin role.") },
+  { icon: ScrollText, title: msg("Full audit trail"), text: msg("Changes and sensitive views are written to the audit log.") },
+  { icon: ShieldCheck, title: msg("Privacy by design"), text: msg("Clinical content stays with clinicians — the console shows metadata only.") },
 ] as const;
 
 /** Left-hand brand panel of the sign-in screen (desktop only). Always dark, in both themes. */
 export function AuthBrandPanel() {
+  const t = useT();
   return (
     <aside className="relative hidden overflow-hidden bg-gradient-to-br from-auth-panel via-auth-panel to-auth-panel-2 text-auth-panel-foreground lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-10">
       <div
@@ -60,15 +64,15 @@ export function AuthBrandPanel() {
         <div className="space-y-3">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-auth-panel-muted backdrop-blur">
             <Activity className="size-3.5 text-brand-gold" aria-hidden />
-            Clinical operations admin
+            {t("Clinical operations admin")}
           </span>
           <h2 className="text-[32px] font-semibold leading-[1.15] tracking-tight">
-            Patient safety signals,
+            {t("Patient safety signals,")}
             <br />
-            <span className="bg-gradient-to-r from-white to-auth-panel-muted bg-clip-text text-transparent">handled with care.</span>
+            <span className="bg-gradient-to-r from-white to-auth-panel-muted bg-clip-text text-transparent">{t("handled with care.")}</span>
           </h2>
           <p className="text-[15px] leading-relaxed text-auth-panel-muted">
-            Monitor crises, clinical alerts, diagnostics and platform health from one restricted, audited workspace.
+            {t("Monitor crises, clinical alerts, diagnostics and platform health from one restricted, audited workspace.")}
           </p>
         </div>
         <ul className="space-y-3">
@@ -78,8 +82,8 @@ export function AuthBrandPanel() {
                 <f.icon className="size-4 text-auth-panel-foreground" aria-hidden />
               </span>
               <span>
-                <span className="block text-sm font-medium">{f.title}</span>
-                <span className="block text-[13px] text-auth-panel-muted">{f.text}</span>
+                <span className="block text-sm font-medium">{t(f.title)}</span>
+                <span className="block text-[13px] text-auth-panel-muted">{t(f.text)}</span>
               </span>
             </li>
           ))}
@@ -87,11 +91,11 @@ export function AuthBrandPanel() {
       </div>
 
       <div className="relative flex items-center justify-between gap-4 text-xs text-auth-panel-muted">
-        <span>Restricted system · authorised staff only</span>
+        <span>{t("Restricted system · authorised staff only")}</span>
         <span className="flex gap-1.5">
-          {["RGPD", "2FA", "Audit"].map((chip) => (
+          {["2FA", msg("Audit")].map((chip) => (
             <span key={chip} className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 font-medium">
-              {chip}
+              {t(chip)}
             </span>
           ))}
         </span>
@@ -102,8 +106,9 @@ export function AuthBrandPanel() {
 
 /** Two-step progress for credentials → second factor. */
 export function StepIndicator({ steps, current }: { steps: string[]; current: number }) {
+  const t = useT();
   return (
-    <ol className="flex w-full items-center gap-2 text-xs" aria-label={`Step ${current + 1} of ${steps.length}`}>
+    <ol className="flex w-full items-center gap-2 text-xs" aria-label={t("Step {n} of {total}", { n: current + 1, total: steps.length })}>
       {steps.map((label, i) => {
         const done = i < current;
         const active = i === current;

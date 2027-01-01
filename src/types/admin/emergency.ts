@@ -53,3 +53,16 @@ export interface EmergencyContext {
     openCase: { id: string; createdAt: string } | null;
   };
 }
+
+/** One country of the emergency-number table. `patients`: patients whose clinic is in that country. */
+export interface EmergencyNumberCountry {
+  country: string;
+  configured: boolean;
+  patients: number;
+}
+
+/** `GET /admin/crisis/emergency-numbers`: `meta.missing` lists the countries with no number. */
+export interface EmergencyNumbersResult {
+  data: EmergencyNumberCountry[];
+  meta: { missing: string[] };
+}

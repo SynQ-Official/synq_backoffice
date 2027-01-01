@@ -6,6 +6,7 @@ import type {
   ClinicInput,
   LicenseVerification,
   LicenseVerifyInput,
+  LicenseVerifyResult,
   BroadcastInput,
   NotificationAudience,
   NotificationSummary,
@@ -47,6 +48,8 @@ export const clinicsApi = {
   /** The creation answer has no member list yet (a new clinic has none); the detail call returns it. */
   create: (input: ClinicInput) => api.post<Omit<Clinic, "members">>("/clinics", input),
   update: (id: string, input: Partial<ClinicInput>) => api.patch<Clinic>(`/clinics/${id}`, input),
+  /** Suspends (false) or reopens (true) a clinic. The reason is kept in the audit log. */
+  setStatus: (id: string, isActive: boolean, reason: string) => api.patch<Clinic>(`/clinics/${id}/status`, { isActive, reason }),
   remove: (id: string) => api.delete<{ message: string }>(`/clinics/${id}`),
 };
 
@@ -65,7 +68,7 @@ export const parentLibraryApi = {
 
 export const licensesApi = {
   verify: (psychologistId: string, input: LicenseVerifyInput) =>
-    api.post<LicenseVerification>(`/psychologists/${psychologistId}/license/verify`, input),
+    api.post<LicenseVerifyResult>(`/psychologists/${psychologistId}/license/verify`, input),
   reject: (psychologistId: string, rejectionReason: string) =>
     api.post<LicenseVerification>(`/psychologists/${psychologistId}/license/reject`, { rejectionReason }),
 };

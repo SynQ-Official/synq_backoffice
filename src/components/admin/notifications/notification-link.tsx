@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/i18n/I18nProvider";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useAdminSession } from "@/components/admin/providers/admin-session-provider";
@@ -14,6 +15,7 @@ export function useNotificationTarget(notification: Pick<AdminNotification, "ref
 }
 
 export function NotificationLink({ notification, onNavigate }: { notification: AdminNotification; onNavigate?: () => void }) {
+  const t = useT();
   const target = useNotificationTarget(notification);
   if (!target) return <span className="text-muted-foreground">—</span>;
   return (
@@ -25,7 +27,7 @@ export function NotificationLink({ notification, onNavigate }: { notification: A
       }}
       className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline"
     >
-      {target.label}
+      {t(target.label)}
       <ArrowUpRight className="size-3.5" aria-hidden />
     </Link>
   );

@@ -16,6 +16,7 @@ import { exportsApi, type ExportQuery } from "@/lib/api/operations";
 import { USER_STATUS_META } from "@/lib/constants/status";
 import { formatBytes } from "@/lib/formatters";
 import { USER_STATUSES, type UserStatus } from "@/types/admin";
+import { useT } from "@/i18n/I18nProvider";
 
 const REASON_MAX = 300;
 const ALL = "__all";
@@ -37,6 +38,7 @@ function ExportCard({
   resource: string;
   run: (query: ExportQuery & { status?: string }) => Promise<{ filename: string; size: number }>;
 }) {
+  const t = useT();
   const [from, setFrom] = useState<string | undefined>(undefined);
   const [to, setTo] = useState<string | undefined>(undefined);
   const [status, setStatus] = useState<string>(ALL);
@@ -45,11 +47,11 @@ function ExportCard({
 
   const mutation = useApiMutation((query: ExportQuery & { status?: string }) => run(query), {
     invalidate: [resource],
-    successMessage: (r) => `Downloaded ${r.filename}`,
+    successMessage: (r) => t("Downloaded {name}", { name: r.filename }),
     onSuccess: (r) => setLastFile(r),
   });
 
-  const reasonError = reason.length > REASON_MAX ? `Maximum ${REASON_MAX} characters.` : null;
+  const reasonError = reason.length > REASON_MAX ? t("Maximum {max} characters.", { max: REASON_MAX }) : null;
   const valid = reason.trim().length > 0 && !reasonError && !mutation.isPending;
 
   return (
@@ -74,18 +76,18 @@ function ExportCard({
       </ul>
 
       <div className="space-y-3">
-        <DateRangeFilter value={{ from, to }} onChange={(r) => { setFrom(r.from); setTo(r.to); }} allLabel="All time" />
+        <DateRangeFilter value={{ from, to }} onChange={(r) => { setFrom(r.from); setTo(r.to); }} allLabel={t("All time")} />
         {statusOptions && (
-          <Field label="Status" htmlFor={`export-status-${resource}`} hint="Optional — export every status when left unset.">
+          <Field label={t("Status")} htmlFor={`export-status-${resource}`} hint={t("Optional — export every status when left unset.")}>
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger id={`export-status-${resource}`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>All statuses</SelectItem>
+                <SelectItem value={ALL}>{t("All statuses")}</SelectItem>
                 {statusOptions.map((o) => (
                   <SelectItem key={o.value} value={o.value}>
-                    {o.label}
+                    {t(o.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -93,9 +95,9 @@ function ExportCard({
           </Field>
         )}
         <Field
-          label="Reason for export"
+          label={t("Reason for export")}
           htmlFor={`export-reason-${resource}`}
-          hint={`Required · recorded in the audit log · ${reason.length}/${REASON_MAX}`}
+          hint={t("Required · recorded in the audit log · {length}/{max}", { length: reason.length, max: REASON_MAX })}
           error={reasonError}
         >
           <Textarea
@@ -103,7 +105,7 @@ function ExportCard({
             rows={3}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g. Q2 retention analysis requested by the data protection officer"
+            placeholder={t("e.g. Q2 retention analysis requested by the data protection officer")}
             aria-invalid={reasonError ? true : undefined}
           />
         </Field>
@@ -124,11 +126,11 @@ function ExportCard({
             })
           }
         >
-          <Download /> Download CSV
+          <Download /> {t("Download CSV")}
         </Button>
         {lastFile && (
           <p className="text-center text-xs text-muted-foreground">
-            Last export: <span className="font-medium text-foreground">{lastFile.filename}</span> · {formatBytes(lastFile.size)}
+            {t("Last export:")} <span className="font-medium text-foreground">{lastFile.filename}</span> · {formatBytes(lastFile.size)}
           </p>
         )}
       </div>
@@ -137,20 +139,20 @@ function ExportCard({
 }
 
 function ExportsBody() {
+  const t = useT();
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Exports"
-        description="CSV extracts of the operational datasets. Clinical content is never part of an export."
+        title={t("Exports")}
+        description={t("CSV extracts of the operational datasets. Clinical content is never part of an export.")}
       />
 
       <div role="note" className="flex items-start gap-3 rounded-lg border border-warning-border bg-warning-soft px-4 py-3">
         <ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
         <div>
-          <p className="text-[13px] font-medium text-warning">Exports contain personal data</p>
+          <p className="text-[13px] font-medium text-warning">{t("Exports contain personal data")}</p>
           <p className="text-[13px] text-warning/90">
-            Every export requires a justification and is written to the audit log with your admin identity. Files are generated
-            server-side and downloaded directly to your machine — handle them according to the data protection policy.
+            {t("Every export requires a justification and is written to the audit log with your admin identity. Files are generated server-side and downloaded directly to your machine — handle them according to the data protection policy.")}
           </p>
         </div>
       </div>
@@ -158,14 +160,14 @@ function ExportsBody() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Can permission="exports.users">
           <ExportCard
-            title="Users"
-            description="Patient accounts with their clinical metadata."
+            title={t("Users")}
+            description={t("Patient accounts with their clinical metadata.")}
             icon={Users}
             resource="users"
             includes={[
-              "Patient reference, nickname, email, language",
-              "Account status and detected orientation",
-              "Crisis count, last activity, sign-up date",
+              t("Patient reference, nickname, email, language"),
+              t("Account status and detected orientation"),
+              t("Crisis count, last activity, sign-up date"),
             ]}
             statusOptions={optionsFrom(USER_STATUSES, USER_STATUS_META)}
             run={(query) => exportsApi.users({ ...query, status: query.status as UserStatus | undefined })}
@@ -175,15 +177,15 @@ function ExportsBody() {
 
         <Can permission="exports.risks">
           <ExportCard
-            title="Risks"
-            description="Crisis events with severity, trigger channel and handling outcome."
+            title={t("Risks")}
+            description={t("Crisis events with severity, trigger channel and handling outcome.")}
             icon={Siren}
             resource="crisis-events"
             includes={[
-              "Crisis identifier, severity and trigger type",
-              "Status, handling and escalation timestamps",
-              "SLA deadline and breach flag",
-              "Linked patient reference and session",
+              t("Crisis identifier, severity and trigger type"),
+              t("Status, handling and escalation timestamps"),
+              t("SLA deadline and breach flag"),
+              t("Linked patient reference and session"),
             ]}
             run={(query) => exportsApi.risks(query)}
           />
@@ -191,10 +193,9 @@ function ExportsBody() {
       </div>
 
       <Card className="p-5">
-        <h2 className="text-sm font-semibold tracking-tight">What is never exported</h2>
+        <h2 className="text-sm font-semibold tracking-tight">{t("What is never exported")}</h2>
         <p className="mt-1 text-[13px] text-muted-foreground">
-          Crisis messages, flagged words, journal entries, Mira transcripts, reports and clinician notes are excluded from every
-          dataset, regardless of the period selected. Risk exports contain severity and status metadata only.
+          {t("Crisis messages, flagged words, journal entries, Mira transcripts, reports and clinician notes are excluded from every dataset, regardless of the period selected. Risk exports contain severity and status metadata only.")}
         </p>
       </Card>
     </div>

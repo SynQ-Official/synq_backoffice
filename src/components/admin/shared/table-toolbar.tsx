@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Columns3, Loader2, Rows3, Rows4 } from "lucide-react";
+import { useT } from "@/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -29,7 +30,7 @@ function columnName<T>(col: Column<T>): string {
  */
 export function TableToolbar<T>({
   total,
-  noun = "results",
+  noun,
   isFetching,
   activeFilterCount = 0,
   columns,
@@ -46,6 +47,7 @@ export function TableToolbar<T>({
   actions?: ReactNode;
   className?: string;
 }) {
+  const t = useT();
   const hideable = columns?.filter((c) => c.hideable !== false) ?? [];
 
   return (
@@ -55,15 +57,15 @@ export function TableToolbar<T>({
           <span className="h-3.5 w-24 animate-pulse rounded bg-muted" aria-hidden />
         ) : (
           <span className="tabular-nums" aria-live="polite">
-            <span className="font-semibold text-foreground">{formatNumber(total)}</span> {noun}
+            <span className="font-semibold text-foreground">{formatNumber(total)}</span> {noun ?? t("results")}
           </span>
         )}
         {activeFilterCount > 0 && (
           <span className="rounded-full bg-primary-soft px-1.5 py-px text-[11px] font-medium text-sidebar-active-foreground">
-            {activeFilterCount} filter{activeFilterCount > 1 ? "s" : ""} applied
+            {t.n(activeFilterCount, "{count} filter applied", "{count} filters applied")}
           </span>
         )}
-        {isFetching && <Loader2 className="size-3.5 animate-spin text-subtle-foreground" aria-label="Refreshing" />}
+        {isFetching && <Loader2 className="size-3.5 animate-spin text-subtle-foreground" aria-label={t("Refreshing")} />}
       </div>
       <div className="flex items-center gap-1">
         {actions}
@@ -75,12 +77,12 @@ export function TableToolbar<T>({
                 size="icon-sm"
                 className="size-7 text-muted-foreground"
                 onClick={() => prefs.setDensity(prefs.density === "compact" ? "comfortable" : "compact")}
-                aria-label={prefs.density === "compact" ? "Comfortable rows" : "Compact rows"}
+                aria-label={prefs.density === "compact" ? t("Comfortable rows") : t("Compact rows")}
               >
                 {prefs.density === "compact" ? <Rows3 /> : <Rows4 />}
               </Button>
             </TooltipTrigger>
-            <TooltipContent>{prefs.density === "compact" ? "Comfortable rows" : "Compact rows"}</TooltipContent>
+            <TooltipContent>{prefs.density === "compact" ? t("Comfortable rows") : t("Compact rows")}</TooltipContent>
           </Tooltip>
         )}
         {prefs && hideable.length > 0 && (
@@ -88,12 +90,12 @@ export function TableToolbar<T>({
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-xs text-muted-foreground">
                 <Columns3 className="!size-3.5" />
-                Columns
+                {t("Columns")}
                 {prefs.hidden.size > 0 && <span className="tabular-nums text-subtle-foreground">({hideable.length - hideable.filter((c) => prefs.hidden.has(c.id)).length}/{hideable.length})</span>}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-52">
-              <DropdownMenuLabel>Visible columns</DropdownMenuLabel>
+              <DropdownMenuLabel>{t("Visible columns")}</DropdownMenuLabel>
               {hideable.map((col) => (
                 <DropdownMenuCheckboxItem
                   key={col.id}
@@ -108,7 +110,7 @@ export function TableToolbar<T>({
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onSelect={prefs.resetColumns} className="justify-center text-xs text-primary">
-                    Show all columns
+                    {t("Show all columns")}
                   </DropdownMenuItem>
                 </>
               )}

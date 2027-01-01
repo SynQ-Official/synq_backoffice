@@ -1,4 +1,5 @@
 import { SESSION_EXPIRED_EVENT } from "@/lib/auth/constants";
+import { msg, type T } from "../../i18n/translate";
 import { fieldErrorsOf, outcomeUnknown, type FieldError } from "../field-errors";
 
 /**
@@ -28,7 +29,7 @@ export class ApiError extends Error {
 
   /** No answer came (offline, timeout, gateway): the change may or may not have been saved. */
   get outcomeUnknown() {
-    return outcomeUnknown(this.status);
+    return outcomeUnknown(this.status, this.code);
   }
 
   get isUnauthorized() {
@@ -60,14 +61,14 @@ export function toQueryString(query?: QueryParams): string {
 }
 
 const DEFAULT_MESSAGES: Record<number, string> = {
-  400: "The request was rejected. Check the values and try again.",
-  401: "Your session expired. Please sign in again.",
-  403: "Your role is not allowed to perform this operation.",
-  404: "This record no longer exists.",
-  409: "This action is no longer possible in the record's current state.",
-  429: "Too many requests. Please wait a moment and retry.",
-  501: "This operation is not implemented by the backend yet.",
-  502: "The SynQ API is unreachable.",
+  400: msg("The request was rejected. Check the values and try again."),
+  401: msg("Your session expired. Please sign in again."),
+  403: msg("Your role is not allowed to perform this operation."),
+  404: msg("This record no longer exists."),
+  409: msg("This action is no longer possible in the record's current state."),
+  429: msg("Too many requests. Please wait a moment and retry."),
+  501: msg("This operation is not implemented by the backend yet."),
+  502: msg("The SynQ API is unreachable."),
 };
 
 function messageFrom(payload: unknown, status: number): string {
@@ -78,6 +79,26 @@ function messageFrom(payload: unknown, status: number): string {
   }
   return DEFAULT_MESSAGES[status] ?? `Request failed (HTTP ${status}).`;
 }
+
+/** An error message as shown: a known English text (ours or the API's) is translated, anything else stays as sent. */
+export function errorText(message: string, t: T): string {
+  for (const [pattern, key, name] of TEMPLATES) {
+    const value = pattern.exec(message)?.[1];
+    if (value) return t(key, { [name]: value });
+  }
+  return t(message);
+}
+
+/** Messages built with a value (a status code or an enum value): matched back to one translatable text. */
+const TEMPLATES: ReadonlyArray<readonly [RegExp, string, string]> = [
+  [/^Request failed \(HTTP (\d+)\)\.$/, msg("Request failed (HTTP {status})."), "status"],
+  [/^Alert is ([A-Z_]+) and cannot be rerouted$/, msg("Alert is {status} and cannot be rerouted"), "status"],
+  [/^Alert is ([A-Z_]+) and cannot be dismissed\.$/, msg("Alert is {status} and cannot be dismissed."), "status"],
+  [/^Crisis is ([A-Z_]+) and cannot be escalated$/, msg("Crisis is {status} and cannot be escalated"), "status"],
+  [/^Crisis is already ([A-Z_]+)$/, msg("Crisis is already {status}"), "status"],
+  [/^Already ([A-Z_]+)$/, msg("Already {status}"), "status"],
+  [/^Reassign their (\d+) open alert\(s\) first$/, msg("Reassign their {count} open alert(s) first"), "count"],
+];
 
 function unwrap<T>(payload: unknown): T {
   if (payload && typeof payload === "object" && "success" in payload && "data" in payload) {
@@ -103,7 +124,7 @@ async function send(path: string, init: { method?: string; query?: QueryParams; 
     });
   } catch (error) {
     if ((error as Error)?.name === "AbortError") throw error;
-    throw new ApiError("Network error — check your connection and retry.", 0);
+    throw new ApiError(msg("Network error — check your connection and retry."), 0);
   }
   if (!res.ok) {
     const payload = (res.headers.get("content-type") || "").includes("application/json")
@@ -131,7 +152,7 @@ export const api = {
   post: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: "POST", body: body ?? {} }),
   put: <T>(path: string, body: unknown) => apiRequest<T>(path, { method: "PUT", body }),
   patch: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: "PATCH", body: body ?? {} }),
-  delete: <T>(path: string) => apiRequest<T>(path, { method: "DELETE" }),
+  delete: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: "DELETE", body }),
 };
 
 /** Downloads a file endpoint (CSV exports) and saves it through a temporary link. */

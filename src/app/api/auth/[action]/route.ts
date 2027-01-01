@@ -2,12 +2,16 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import {
   API_BASE,
+  SessionUnavailableError,
   clearSession,
+  clientIpHeaders,
   errorMessage,
+  getDeviceToken,
   getPendingChallenge,
   persistSession,
   readJson,
   refreshSession,
+  rememberDevice,
   sessionFromResponse,
   setPendingChallenge,
   unwrap,
@@ -29,6 +33,7 @@ import type { TwoFactorEnrollment } from "@/types/admin";
  *   POST /api/auth/forgot-password       { email }
  *   POST /api/auth/verify-reset-token    { token }
  *   POST /api/auth/reset-password        { token, password, confirmPassword }
+ *   POST /api/auth/unlock                { token }
  *   GET  /api/auth/me
  */
 
@@ -37,14 +42,22 @@ type Params = { params: Promise<{ action: string }> };
 const json = (body: unknown, status = 200) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
+/** The public sign-in page shows this: the API's address stays in the server log. */
 function unreachable() {
-  return json({ message: `Cannot reach the SynQ API at ${API_BASE}.` }, 502);
+  console.error(`Cannot reach the SynQ API at ${API_BASE}.`);
+  return json({ message: "The SynQ service cannot be reached right now. Try again in a moment." }, 502);
+}
+
+/** A session that could not be renewed in time: 503 with a code, and the cookies stay (the admin can retry). */
+function renewalFailure(error: unknown) {
+  if (error instanceof SessionUnavailableError) return json({ message: error.message, code: "SESSION_UNAVAILABLE" }, 503);
+  return unreachable();
 }
 
 async function backend(path: string, init: RequestInit = {}) {
   return fetch(`${API_BASE}${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json", ...(init.headers as Record<string, string>) },
+    headers: { "Content-Type": "application/json", ...(await clientIpHeaders()), ...(init.headers as Record<string, string>) },
     cache: "no-store",
   });
 }
@@ -58,10 +71,12 @@ async function readBody<T>(req: NextRequest): Promise<Partial<T>> {
 }
 
 function authFailure(res: Response, payload: unknown, fallback: string) {
-  if (res.status === 429) return json({ message: "Too many attempts. Please wait a few minutes and try again." }, 429);
-  if (res.status === 502 || res.status === 503 || res.status === 504) {
-    return json({ message: `Cannot reach the SynQ API at ${API_BASE}.` }, 502);
+  // A locked account has its own text: a link was e-mailed, or wait.
+  if (res.status === 429 && (payload as { code?: unknown } | null)?.code === "ACCOUNT_LOCKED") {
+    return json({ message: "Too many failed attempts. If this account exists, we sent a link to its e-mail address to sign in from this device. Otherwise try again in 15 minutes. E-mail not received? Use “Forgot your password?”.", code: "ACCOUNT_LOCKED" }, 429);
   }
+  if (res.status === 429) return json({ message: "Too many attempts. Please wait a few minutes and try again." }, 429);
+  if (res.status === 502 || res.status === 503 || res.status === 504) return unreachable();
   return json({ message: errorMessage(payload, fallback) }, res.status);
 }
 
@@ -70,6 +85,7 @@ async function completeSession(res: Response, payload: unknown, extra?: (data: R
   const session = sessionFromResponse(payload, res);
   if (!session) return json({ message: "Unexpected response from the authentication server." }, 502);
   await persistSession(session);
+  await rememberDevice(unwrap(payload));
   const body: Record<string, unknown> = { status: "authenticated", user: session.user };
   const data = unwrap<Record<string, unknown>>(payload);
   if (extra && data && typeof data === "object") Object.assign(body, extra(data));
@@ -83,7 +99,7 @@ async function login(req: NextRequest) {
   const { email, password } = await readBody<{ email: string; password: string }>(req);
   if (!email || !password) return json({ message: "Email and password are required." }, 400);
 
-  const res = await backend("/auth/admin/login", { method: "POST", body: JSON.stringify({ email, password }) });
+  const res = await backend("/auth/admin/login", { method: "POST", body: JSON.stringify({ email, password, device_token: await getDeviceToken() }) });
   const payload = await readJson(res);
   if (!res.ok) {
     // The backend deliberately returns the same 401 for unknown, wrong-password and inactive accounts.
@@ -94,6 +110,7 @@ async function login(req: NextRequest) {
   }
 
   const data = unwrap<{ requires_2fa?: boolean; temp_token?: string; requires_2fa_setup?: boolean; setup_token?: string }>(payload);
+  await rememberDevice(data);
   if (data?.requires_2fa && data.temp_token) {
     await setPendingChallenge({ kind: "2fa", token: data.temp_token });
     return json({ status: "requires_2fa" });
@@ -129,9 +146,10 @@ async function withEnrollmentToken(call: (token: string) => Promise<Response>) {
   return withAdminToken(call);
 }
 
-async function enable2fa() {
+async function enable2fa(req: NextRequest) {
+  const { password } = await readBody<{ password: string }>(req);
   const res = await withEnrollmentToken((token) =>
-    backend("/auth/admin/2fa/enable", { method: "POST", headers: { Authorization: `Bearer ${token}` } }),
+    backend("/auth/admin/2fa/enable", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ password }) }),
   );
   if (!res) return json({ message: "Your session expired. Please sign in again." }, 401);
   const payload = await readJson(res);
@@ -198,14 +216,14 @@ async function me() {
 }
 
 /** Public password-reset steps: no session involved. `code` lets the page tell an unusable link from a typo. */
-async function passwordReset(action: "forgot-password" | "verify-reset-token" | "reset-password", req: NextRequest) {
+async function passwordReset(action: "forgot-password" | "verify-reset-token" | "reset-password" | "unlock", req: NextRequest) {
   const body = await readBody<{ email: string; token: string; password: string; confirmPassword: string }>(req);
   const text = (value: unknown) => (typeof value === "string" ? value : "");
   const outcome = await callPasswordReset(
     action,
     action === "forgot-password"
       ? { email: text(body.email).trim() }
-      : action === "verify-reset-token"
+      : action === "verify-reset-token" || action === "unlock"
         ? { token: text(body.token) }
         : { token: text(body.token), password: text(body.password), confirmPassword: text(body.confirmPassword) },
   );
@@ -222,7 +240,7 @@ async function handle(action: string, req: NextRequest) {
       case "2fa-verify":
         return await verify2fa(req);
       case "2fa-enable":
-        return await enable2fa();
+        return await enable2fa(req);
       case "2fa-confirm":
         return await confirm2fa(req);
       case "refresh":
@@ -232,12 +250,13 @@ async function handle(action: string, req: NextRequest) {
       case "forgot-password":
       case "verify-reset-token":
       case "reset-password":
+      case "unlock":
         return await passwordReset(action, req);
       default:
         return json({ message: "Not found" }, 404);
     }
-  } catch {
-    return unreachable();
+  } catch (error) {
+    return renewalFailure(error);
   }
 }
 
@@ -251,7 +270,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
   if (action !== "me") return json({ message: "Method not allowed" }, 405);
   try {
     return await me();
-  } catch {
-    return unreachable();
+  } catch (error) {
+    return renewalFailure(error);
   }
 }

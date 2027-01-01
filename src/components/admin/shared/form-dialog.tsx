@@ -2,6 +2,7 @@
 
 import { cloneElement, isValidElement, useEffect, useRef, type FormEvent, type ReactElement, type ReactNode } from "react";
 import { AlertCircle } from "lucide-react";
+import { useT } from "@/i18n/I18nProvider";
 import { describeApiError } from "@/hooks/admin/use-api-mutation";
 import type { ApiError } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,7 @@ export function FormDialog({
   onOpenChange,
   title,
   description,
-  submitLabel = "Save",
+  submitLabel,
   onSubmit,
   isPending,
   canSubmit = true,
@@ -42,6 +43,7 @@ export function FormDialog({
   children: ReactNode;
   className?: string;
 }) {
+  const t = useT();
   const formRef = useRef<HTMLFormElement>(null);
   const bannerRef = useRef<HTMLDivElement>(null);
   // One refused field: the keyboard goes straight to it. Anything else: to the banner, so it is read first.
@@ -53,7 +55,7 @@ export function FormDialog({
     });
     return () => cancelAnimationFrame(frame);
   }, [error]);
-  const failure = error && !error.isUnauthorized ? describeApiError(error) : null;
+  const failure = error && !error.isUnauthorized ? describeApiError(error, t) : null;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -64,7 +66,7 @@ export function FormDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !isPending && onOpenChange(next)}>
       <DialogContent className={cn("sm:max-w-lg", className)}>
-        <form ref={formRef} onSubmit={handleSubmit} className="grid gap-5" noValidate>
+        <form method="post" ref={formRef} onSubmit={handleSubmit} className="grid gap-5" noValidate>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             {description && <DialogDescription>{description}</DialogDescription>}
@@ -81,10 +83,10 @@ export function FormDialog({
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" loading={isPending} disabled={!canSubmit}>
-              {submitLabel}
+              {submitLabel ?? t("Save")}
             </Button>
           </DialogFooter>
         </form>

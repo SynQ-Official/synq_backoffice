@@ -1,11 +1,13 @@
 "use client";
 
+import { msg } from "@/i18n/translate";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { format, parseISO } from "date-fns";
 import { formatNumber, formatShortDate } from "@/lib/formatters";
 import { axisProps, CATEGORICAL, GRID_STROKE } from "@/components/admin/charts/chart-theme";
 import { ChartTooltipContent } from "@/components/admin/charts/chart-tooltip";
 import type { ActivityDay, HealthSample } from "@/types/admin";
+import { useT } from "@/i18n/I18nProvider";
 
 const OK = "var(--status-good)";
 const WARN = "var(--status-warning)";
@@ -59,50 +61,54 @@ function Stacked({
 }
 
 export function MiraOutcomesChart({ series }: { series: ActivityDay[] }) {
+  const t = useT();
   return (
     <Stacked
       data={series.map((d) => ({ day: d.day, completed: d.mira.completed, abandoned: d.mira.abandoned, blocked: d.mira.blocked, other: Math.max(d.mira.total - d.mira.completed - d.mira.abandoned - d.mira.blocked, 0) }))}
       bars={[
-        { key: "completed", label: "Completed", color: OK },
-        { key: "other", label: "In progress", color: CATEGORICAL[0] },
-        { key: "abandoned", label: "Abandoned / expired", color: WARN },
-        { key: "blocked", label: "Blocked", color: BAD },
+        { key: "completed", label: t("Completed"), color: OK },
+        { key: "other", label: t("In progress"), color: CATEGORICAL[0] },
+        { key: "abandoned", label: t("Abandoned / expired"), color: WARN },
+        { key: "blocked", label: t("Blocked"), color: BAD },
       ]}
     />
   );
 }
 
 export function JournalPipelineChart({ series }: { series: ActivityDay[] }) {
+  const t = useT();
   return (
     <Stacked
       data={series.map((d) => ({ day: d.day, analysed: d.journal.analysed, pending: d.journal.pending, failed: d.journal.failed }))}
       bars={[
-        { key: "analysed", label: "Analysed", color: OK },
-        { key: "pending", label: "Pending", color: WARN },
-        { key: "failed", label: "Failed", color: BAD },
+        { key: "analysed", label: t("Analysed"), color: OK },
+        { key: "pending", label: t("Pending"), color: WARN },
+        { key: "failed", label: t("Failed"), color: BAD },
       ]}
     />
   );
 }
 
 export function CrisisChart({ series }: { series: ActivityDay[] }) {
+  const t = useT();
   return (
     <Stacked
       data={series.map((d) => ({ day: d.day, real: Math.max(d.crises.total - d.crises.falseAlerts, 0), falseAlerts: d.crises.falseAlerts }))}
       bars={[
-        { key: "real", label: "Crisis events", color: BAD },
-        { key: "falseAlerts", label: "False alerts", color: NEUTRAL },
+        { key: "real", label: t("Crisis events"), color: BAD },
+        { key: "falseAlerts", label: t("False alerts"), color: NEUTRAL },
       ]}
     />
   );
 }
 
 export function UsageChart({ series }: { series: ActivityDay[] }) {
+  const t = useT();
   const data = series.map((d) => ({ day: d.day, checkins: d.checkins, signups: d.signups, flagged: d.journal.flaggedForReview }));
   const lines = [
-    { key: "checkins", label: "Check-ins", color: CATEGORICAL[0] },
-    { key: "signups", label: "Sign-ups", color: CATEGORICAL[1] },
-    { key: "flagged", label: "Journal flagged for review", color: CATEGORICAL[3] },
+    { key: "checkins", label: t("Check-ins"), color: CATEGORICAL[0] },
+    { key: "signups", label: t("Sign-ups"), color: CATEGORICAL[1] },
+    { key: "flagged", label: t("Journal flagged for review"), color: CATEGORICAL[3] },
   ];
   return (
     <ResponsiveContainer width="100%" height="100%">
@@ -131,13 +137,14 @@ const LATENCY_SERIES = [
   { key: "db", label: "PostgreSQL", color: CATEGORICAL[0] },
   { key: "redis", label: "Redis", color: CATEGORICAL[1] },
   { key: "mira", label: "Mira", color: CATEGORICAL[2] },
-  { key: "journal", label: "Journal", color: CATEGORICAL[3] },
-  { key: "checkin", label: "Check-in", color: CATEGORICAL[4] },
-  { key: "spark", label: "Spark", color: CATEGORICAL[5] },
+  { key: "journal", label: msg("Journal"), color: CATEGORICAL[3] },
+  { key: "checkin", label: msg("Check-in"), color: CATEGORICAL[4] },
+  { key: "spark", label: msg("Spark"), color: CATEGORICAL[5] },
 ] as const;
 
 /** Probe latency over the last hours, one line per component; a gap means the probe failed. */
 export function LatencyChart({ samples }: { samples: HealthSample[] }) {
+  const t = useT();
   const data = samples.map((s) => ({
     t: s.t,
     db: s.db,
@@ -161,14 +168,14 @@ export function LatencyChart({ samples }: { samples: HealthSample[] }) {
             return (
               <ChartTooltipContent
                 title={format(parseISO(String(d.t)), "HH:mm:ss")}
-                rows={LATENCY_SERIES.map((l) => ({ label: l.label, value: d[l.key] == null ? "down" : `${d[l.key]} ms`, color: l.color }))}
+                rows={LATENCY_SERIES.map((l) => ({ label: t(l.label), value: d[l.key] == null ? t("down") : `${d[l.key]} ms`, color: l.color }))}
               />
             );
           }}
         />
         <Legend iconType="circle" iconSize={8} wrapperStyle={legendStyle} />
         {LATENCY_SERIES.map((l) => (
-          <Line key={l.key} type="monotone" dataKey={l.key} name={l.label} stroke={l.color} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+          <Line key={l.key} type="monotone" dataKey={l.key} name={t(l.label)} stroke={l.color} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
         ))}
       </LineChart>
     </ResponsiveContainer>
@@ -177,6 +184,7 @@ export function LatencyChart({ samples }: { samples: HealthSample[] }) {
 
 /** One cell per probe: green = answered, red = did not. Reads as an uptime strip. */
 export function UptimeStrip({ samples, pick, label }: { samples: HealthSample[]; pick: (s: HealthSample) => boolean | null; label: string }) {
+  const t = useT();
   const cells = samples.slice(-90);
   const known = cells.filter((s) => pick(s) !== null);
   const up = known.filter((s) => pick(s)).length;
@@ -184,16 +192,16 @@ export function UptimeStrip({ samples, pick, label }: { samples: HealthSample[];
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs">
         <span className="font-medium">{label}</span>
-        <span className="tabular-nums text-muted-foreground">{known.length ? `${((up / known.length) * 100).toFixed(1)}% up` : "no data yet"}</span>
+        <span className="tabular-nums text-muted-foreground">{known.length ? t("{percent}% up", { percent: ((up / known.length) * 100).toFixed(1) }) : t("no data yet")}</span>
       </div>
-      <div className="flex h-5 items-stretch gap-px" role="img" aria-label={`${label} availability over the last ${cells.length} probes`}>
+      <div className="flex h-5 items-stretch gap-px" role="img" aria-label={t("{label} availability over the last {count} probes", { label, count: cells.length })}>
         {cells.length === 0 && <div className="flex-1 rounded-sm bg-muted" />}
         {cells.map((s) => {
           const state = pick(s);
           return (
             <span
               key={s.t}
-              title={`${format(parseISO(s.t), "HH:mm")} — ${state === null ? "unknown" : state ? "up" : "down"}`}
+              title={`${format(parseISO(s.t), "HH:mm")} — ${state === null ? t("unknown") : state ? t("up") : t("down")}`}
               className="min-w-[3px] flex-1 rounded-[2px]"
               style={{ background: state === null ? "var(--muted)" : state ? OK : BAD }}
             />

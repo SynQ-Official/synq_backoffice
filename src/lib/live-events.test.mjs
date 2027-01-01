@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
-import { reconnectDelay, resolveRealtimeOrigin, subscribeLiveEvents } from "./live-events.ts";
+import { reconnectDelay, resolveRealtimeOrigin, startSafetyPoll, subscribeLiveEvents } from "./live-events.ts";
 
 class FakeEventSource {
   static CLOSED = 2;
@@ -174,5 +174,26 @@ describe("subscribeLiveEvents", () => {
     assert.equal(socket.connects, 0);
     assert.equal(FakeEventSource.instances.length, 1);
     assert.equal(onChange.mock.callCount(), 0);
+  });
+});
+
+describe("startSafetyPoll", () => {
+  it("refreshes a visible page on a timer without any live event, not a hidden one, until stopped", () => {
+    mock.timers.enable({ apis: ["setInterval"] });
+    const before = globalThis.document;
+    globalThis.document = { visibilityState: "visible" };
+    let runs = 0;
+    const stop = startSafetyPoll(() => runs++);
+    mock.timers.tick(30_000);
+    assert.equal(runs, 1);
+    globalThis.document.visibilityState = "hidden";
+    mock.timers.tick(30_000);
+    assert.equal(runs, 1);
+    globalThis.document.visibilityState = "visible";
+    stop();
+    mock.timers.tick(60_000);
+    assert.equal(runs, 1);
+    globalThis.document = before;
+    mock.timers.reset();
   });
 });

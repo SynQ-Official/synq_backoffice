@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, ChevronsLef
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useT } from "@/i18n/I18nProvider";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PAGE_SIZES } from "@/hooks/admin/use-list-state";
 import type { TableDensity } from "@/hooks/admin/use-table-prefs";
@@ -60,7 +61,7 @@ export function DataTable<T>({
   onRetry,
   onRowClick,
   activeRowKey,
-  emptyTitle = "No results",
+  emptyTitle,
   emptyDescription,
   sort,
   onSortChange,
@@ -96,6 +97,7 @@ export function DataTable<T>({
   className?: string;
   rowClassName?: (row: T) => string | undefined;
 }) {
+  const t = useT();
   if (error && !rows) return <ErrorState error={error} onRetry={onRetry} compact />;
 
   const visible = hiddenColumns?.size ? columns.filter((c) => c.hideable === false || !hiddenColumns.has(c.id)) : columns;
@@ -109,7 +111,7 @@ export function DataTable<T>({
   return (
     <div className={cn("relative min-w-0", className)}>
       {isFetching && rows && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 overflow-hidden bg-primary/10" role="progressbar" aria-label="Loading">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 overflow-hidden bg-primary/10" role="progressbar" aria-label={t("Loading")}>
           <div className="h-full w-1/3 animate-progress rounded-full bg-primary" />
         </div>
       )}
@@ -210,7 +212,7 @@ export function DataTable<T>({
               })}
         </TableBody>
       </Table>
-      {!isLoading && rows && rows.length === 0 && <EmptyState compact title={emptyTitle} description={emptyDescription} />}
+      {!isLoading && rows && rows.length === 0 && <EmptyState compact title={emptyTitle ?? t("No results")} description={emptyDescription} />}
     </div>
   );
 }
@@ -231,6 +233,7 @@ function pageWindow(page: number, totalPages: number): Array<number | "gap"> {
 }
 
 function JumpToPage({ totalPages, onPageChange }: { totalPages: number; onPageChange: (page: number) => void }) {
+  const t = useT();
   const [draft, setDraft] = useState("");
   const commit = () => {
     const n = Number(draft);
@@ -239,7 +242,7 @@ function JumpToPage({ totalPages, onPageChange }: { totalPages: number; onPageCh
   };
   return (
     <label className="hidden items-center gap-1.5 text-xs text-muted-foreground lg:flex">
-      Go to
+      {t("Go to")}
       <input
         inputMode="numeric"
         value={draft}
@@ -247,7 +250,7 @@ function JumpToPage({ totalPages, onPageChange }: { totalPages: number; onPageCh
         onKeyDown={(e) => e.key === "Enter" && commit()}
         onBlur={() => draft && commit()}
         placeholder="#"
-        aria-label={`Go to page (1–${totalPages})`}
+        aria-label={t("Go to page (1–{total})", { total: totalPages })}
         className="h-7 w-12 rounded-md border border-input bg-card px-2 text-center tabular-nums text-foreground outline-none focus:border-ring"
       />
     </label>
@@ -274,6 +277,7 @@ export function Pagination({
   isFetching?: boolean;
   className?: string;
 }) {
+  const t = useT();
   if (total === 0) return null;
   const pages = Math.max(totalPages, 1);
   const first = (page - 1) * limit + 1;
@@ -284,13 +288,13 @@ export function Pagination({
     <div className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t bg-card px-5 py-2.5", className)}>
       <div className="flex items-center gap-4">
         <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
-          <span className="font-medium text-foreground">{formatNumber(first)}–{formatNumber(last)}</span> of {formatNumber(total)}
-          {isFetching && <span className="ml-2 text-subtle-foreground">Updating…</span>}
+          <span className="font-medium text-foreground">{formatNumber(first)}–{formatNumber(last)}</span> {t("of {total}", { total: formatNumber(total) })}
+          {isFetching && <span className="ml-2 text-subtle-foreground">{t("Updating…")}</span>}
         </p>
         {onLimitChange && (
           <Select value={String(limit)} onValueChange={(v) => onLimitChange(Number(v))}>
-            <SelectTrigger className="hidden h-7 w-auto gap-1.5 px-2 text-xs sm:flex" aria-label="Rows per page">
-              <span className="text-muted-foreground">Rows</span>
+            <SelectTrigger className="hidden h-7 w-auto gap-1.5 px-2 text-xs sm:flex" aria-label={t("Rows per page")}>
+              <span className="text-muted-foreground">{t("Rows")}</span>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -303,11 +307,11 @@ export function Pagination({
           </Select>
         )}
       </div>
-      <nav className="flex items-center gap-1" aria-label="Pagination">
-        <Button variant="ghost" size="icon-sm" className="hidden size-7 sm:inline-flex" onClick={() => go(1)} disabled={page <= 1} aria-label="First page">
+      <nav className="flex items-center gap-1" aria-label={t("Pagination")}>
+        <Button variant="ghost" size="icon-sm" className="hidden size-7 sm:inline-flex" onClick={() => go(1)} disabled={page <= 1} aria-label={t("First page")}>
           <ChevronsLeft />
         </Button>
-        <Button variant="outline" size="icon-sm" className="size-7" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page">
+        <Button variant="outline" size="icon-sm" className="size-7" onClick={() => go(page - 1)} disabled={page <= 1} aria-label={t("Previous page")}>
           <ChevronLeft />
         </Button>
         <span className="min-w-14 text-center text-xs tabular-nums text-muted-foreground sm:hidden">
@@ -335,10 +339,10 @@ export function Pagination({
             ),
           )}
         </div>
-        <Button variant="outline" size="icon-sm" className="size-7" onClick={() => go(page + 1)} disabled={page >= pages} aria-label="Next page">
+        <Button variant="outline" size="icon-sm" className="size-7" onClick={() => go(page + 1)} disabled={page >= pages} aria-label={t("Next page")}>
           <ChevronRight />
         </Button>
-        <Button variant="ghost" size="icon-sm" className="hidden size-7 sm:inline-flex" onClick={() => go(pages)} disabled={page >= pages} aria-label="Last page">
+        <Button variant="ghost" size="icon-sm" className="hidden size-7 sm:inline-flex" onClick={() => go(pages)} disabled={page >= pages} aria-label={t("Last page")}>
           <ChevronsRight />
         </Button>
         {pages > 7 && <JumpToPage totalPages={pages} onPageChange={go} />}

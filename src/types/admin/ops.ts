@@ -59,15 +59,29 @@ export interface PsychologistDetail {
 export interface PsychologistStatusResult {
   id: string;
   status: PsychologistStatus;
-  closedRequests: number;
+  /** Requests nobody concluded, kept open in the "To reassign" list. */
+  pendingRequests?: number;
   affectedPatients: number;
   uncovered: boolean;
+  /** Only when an active clinician left: alerts handed to a colleague, and those with nobody to take them. */
+  rerouted?: number;
+  withoutRecipient?: number;
 }
 
 export interface PsychologistUpdateInput {
   clinicId?: string | null;
   clinicalRole?: ClinicianRole;
   isClinicAdmin?: boolean;
+}
+
+/** A clinician update's answer. The two counts come only when the role left the clinical roles (patients handed over). */
+export interface PsychologistUpdateResult {
+  id: string;
+  clinicId: string | null;
+  clinicalRole: ClinicianRole;
+  isClinicAdmin: boolean;
+  primariesHandedOver?: number;
+  patientsWithoutPrimary?: number;
 }
 
 /* ----------------------------------------------------------------- Coverage */
@@ -122,6 +136,8 @@ export interface CoverageOverviewRow {
   covering: Array<{ shiftId: string; absent: { id: string; firstName: string; lastName: string } | null; type: CoverageType; endsAt: string }>;
   absences: Array<{ id: string; type: CoverageType; startsAt: string; endsAt: string; active: boolean; covering: { id: string; firstName: string; lastName: string; status: PsychologistStatus } }>;
   upcomingCover: Array<{ id: string; type: CoverageType; startsAt: string; endsAt: string; absent: { id: string; firstName: string; lastName: string } | null }>;
+  /** Why this clinician cannot take work now: the account, a lapsed licence or leave (ACCOUNT wins). */
+  unavailableReason: "ACCOUNT" | "LICENCE_EXPIRED" | "AWAY" | null;
   gap: boolean;
 }
 

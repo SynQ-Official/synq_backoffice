@@ -31,6 +31,7 @@ import {
   approvalBlockReason,
   type ParentLibraryAction,
 } from "./parent-library-detail-dialog";
+import { useT } from "@/i18n/I18nProvider";
 
 interface Transition {
   item: ParentLibraryItem;
@@ -38,6 +39,7 @@ interface Transition {
 }
 
 export function ParentLibraryView() {
+  const t = useT();
   const [filters, setFilters] = useState<ParentLibraryFilters>({});
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<ParentLibraryItem | null>(null);
@@ -48,7 +50,7 @@ export function ParentLibraryView() {
     ({ item, action }: Transition) => parentLibraryApi.setStatus(item.id, ACTION_META[action].status, item.updatedAt),
     {
       invalidate: ["parent-library"],
-      successMessage: (_result, vars) => ACTION_META[vars.action].success,
+      successMessage: (_result, vars) => t(ACTION_META[vars.action].success),
       // 409: the item changed since it was loaded. The server message is shown; the list is refreshed.
       onError: (error) => {
         if (error.isConflict) void q.refetch();
@@ -70,7 +72,7 @@ export function ParentLibraryView() {
   const columns: Column<ParentLibraryItem>[] = [
     {
       id: "title",
-      header: "Title",
+      header: t("Title"),
       hideable: false,
       cell: (item) => (
         <div className="min-w-0 max-w-sm">
@@ -81,16 +83,16 @@ export function ParentLibraryView() {
         </div>
       ),
     },
-    { id: "kind", header: "Kind", hideBelow: "md", cell: (item) => <span className="text-[13px]">{KIND_LABEL[item.kind]}</span> },
+    { id: "kind", header: t("Kind"), hideBelow: "md", cell: (item) => <span className="text-[13px]">{t(KIND_LABEL[item.kind])}</span> },
     {
       id: "condition",
-      header: "Care track",
+      header: t("Care track"),
       hideBelow: "lg",
-      cell: (item) => <span className="text-[13px]">{item.condition ? CONDITION_LABEL[item.condition] : "All tracks"}</span>,
+      cell: (item) => <span className="text-[13px]">{item.condition ? t(CONDITION_LABEL[item.condition]) : t("All tracks")}</span>,
     },
     {
       id: "tags",
-      header: "Tags",
+      header: t("Tags"),
       hideBelow: "xl",
       cell: (item) =>
         item.tags.length === 0 ? (
@@ -105,8 +107,8 @@ export function ParentLibraryView() {
           </div>
         ),
     },
-    { id: "status", header: "Status", cell: (item) => <StatusBadge value={item.status} meta={STATUS_META} /> },
-    { id: "updated", header: "Updated", hideBelow: "lg", cell: (item) => <span className="text-[13px]">{formatDate(item.updatedAt)}</span> },
+    { id: "status", header: t("Status"), cell: (item) => <StatusBadge value={item.status} meta={STATUS_META} /> },
+    { id: "updated", header: t("Updated"), hideBelow: "lg", cell: (item) => <span className="text-[13px]">{formatDate(item.updatedAt)}</span> },
     {
       id: "actions",
       header: "",
@@ -114,15 +116,15 @@ export function ParentLibraryView() {
       align: "right",
       cell: (item) => (
         <div className="flex justify-end gap-1">
-          <Button variant="ghost" size="icon-sm" aria-label={`View ${item.titleEn}`} onClick={() => setViewingId(item.id)}>
+          <Button variant="ghost" size="icon-sm" aria-label={t("View {title}", { title: item.titleEn })} onClick={() => setViewingId(item.id)}>
             <Eye />
           </Button>
           <Can permission="parent-library.manage">
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={`Edit ${item.titleEn}`}
-              title={item.status === "ARCHIVED" ? "Archived items cannot be edited" : undefined}
+              aria-label={t("Edit {title}", { title: item.titleEn })}
+              title={item.status === "ARCHIVED" ? t("Archived items cannot be edited") : undefined}
               disabled={item.status === "ARCHIVED"}
               onClick={() => setEditing(item)}
             >
@@ -132,20 +134,20 @@ export function ParentLibraryView() {
               ACTIONS_FOR[item.status].map((action) => {
                 const copy = ACTION_META[action];
                 const Icon = copy.icon;
-                const blocked = action === "APPROVE" ? approvalBlockReason(item) : null;
+                const blocked = action === "APPROVE" ? approvalBlockReason(item, t) : null;
                 return (
                   <Button
                     key={action}
                     variant="ghost"
                     size="sm"
                     className={copy.destructive ? "text-muted-foreground hover:text-destructive" : undefined}
-                    aria-label={`${copy.button} ${item.titleEn}`}
+                    aria-label={`${t(copy.button)} ${item.titleEn}`}
                     disabled={!!blocked}
                     title={blocked ?? undefined}
                     onClick={() => requestAction(item, action)}
                   >
                     <Icon />
-                    {copy.button}
+                    {t(copy.button)}
                   </Button>
                 );
               })}
@@ -160,12 +162,12 @@ export function ParentLibraryView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Parent library"
-        description="Actions, videos, activities, rooms, documents and links offered to parents, per care track. Approval is a clinical decision."
+        title={t("Parent library")}
+        description={t("Actions, videos, activities, rooms, documents and links offered to parents, per care track. Approval is a clinical decision.")}
         actions={
           <Can permission="parent-library.manage">
             <Button size="sm" onClick={() => setCreating(true)}>
-              <Plus /> New item
+              <Plus /> {t("New item")}
             </Button>
           </Can>
         }
@@ -175,25 +177,25 @@ export function ParentLibraryView() {
         <FilterBar onReset={() => setFilters({})} canReset={canReset}>
           <SearchInput
             value={filters.q ?? ""}
-            placeholder="Search titles and summaries"
+            placeholder={t("Search titles and summaries")}
             maxLength={100}
             onChange={(value) => setFilters((f) => ({ ...f, q: value || undefined }))}
           />
           <SelectFilter
-            label="Status"
+            label={t("Status")}
             value={filters.status}
             options={optionsFrom(PARENT_LIBRARY_STATUSES, STATUS_META)}
             onChange={(value) => setFilters((f) => ({ ...f, status: value as ParentLibraryStatus | undefined }))}
           />
           <SelectFilter
-            label="Kind"
+            label={t("Kind")}
             value={filters.kind}
             options={optionsFrom(PARENT_LIBRARY_KINDS, KIND_LABEL)}
             onChange={(value) => setFilters((f) => ({ ...f, kind: value as ParentLibraryFilters["kind"] }))}
           />
         </FilterBar>
         {meta && !meta.canApprove && (
-          <p className="border-b px-5 py-2 text-xs text-muted-foreground">Clinical validation is done by a clinical reviewer.</p>
+          <p className="border-b px-5 py-2 text-xs text-muted-foreground">{t("Clinical validation is done by a clinical reviewer.")}</p>
         )}
         <DataTable
           columns={columns}
@@ -204,8 +206,8 @@ export function ParentLibraryView() {
           stale={q.isPlaceholder}
           error={q.error}
           onRetry={q.refetch}
-          emptyTitle="No library items"
-          emptyDescription="Adjust the filters or create the first item."
+          emptyTitle={t("No library items")}
+          emptyDescription={t("Adjust the filters or create the first item.")}
         />
       </Card>
 
@@ -224,9 +226,9 @@ export function ParentLibraryView() {
       <ConfirmDialog
         open={!!transitioning}
         onOpenChange={(o) => !o && setTransitioning(null)}
-        title={copy?.title ?? ""}
-        description={copy?.description}
-        confirmLabel={copy?.button}
+        title={copy ? t(copy.title) : ""}
+        description={copy ? t(copy.description) : undefined}
+        confirmLabel={copy ? t(copy.button) : undefined}
         destructive={copy?.destructive}
         isPending={transition.isPending}
         onConfirm={async () => {

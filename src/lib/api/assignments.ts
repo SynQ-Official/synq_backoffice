@@ -1,4 +1,5 @@
 import { api } from "./client";
+import type { ClinicianCreateInput } from "@/lib/clinician-form";
 import type {
   AssignmentInput,
   AssignmentStage,
@@ -6,6 +7,7 @@ import type {
   PsychologistDetail,
   PsychologistStatusResult,
   PsychologistUpdateInput,
+  PsychologistUpdateResult,
   PageQuery,
   Paginated,
   PatientAssignment,
@@ -19,11 +21,15 @@ export interface AssignmentFilters extends PageQuery {
   psychologistId?: string;
   status?: AssignmentStatus;
   stage?: AssignmentStage;
+  /** true: the ACTIVE follow-ups of deactivated clinicians. */
+  toReassign?: boolean;
 }
 
 export interface DirectoryFilters extends PageQuery {
   status?: PsychologistStatus;
   search?: string;
+  /** true: only clinicians who can take a patient (no care coordinator). */
+  clinical?: boolean;
 }
 
 export const assignmentsApi = {
@@ -34,10 +40,17 @@ export const assignmentsApi = {
   makePrimary: (id: string) => api.patch<PatientAssignment>(`/assignments/${id}/primary`),
 };
 
+/** Whether the e-mail with the activation link left. */
+export type LinkResult = "SENT" | "FAILED";
+
 export const psychologistsApi = {
   directory: assignmentsApi.directory,
   get: (id: string) => api.get<PsychologistDetail>(`/psychologists/${id}`),
   setStatus: (id: string, status: PsychologistStatus, reason: string) =>
     api.patch<PsychologistStatusResult>(`/psychologists/${id}/status`, { status, reason }),
-  update: (id: string, input: PsychologistUpdateInput) => api.patch<PsychologistUpdateInput>(`/psychologists/${id}`, input),
+  update: (id: string, input: PsychologistUpdateInput) => api.patch<PsychologistUpdateResult>(`/psychologists/${id}`, input),
+  /** Creates the clinician; the API e-mails a link to choose a password. Never retried: a repeat would refuse or re-send. */
+  create: (input: ClinicianCreateInput) => api.post<{ id: string; invite: LinkResult }>("/psychologists", input),
+  /** Sends the set-password link again. */
+  invite: (id: string) => api.post<{ id: string; invite: LinkResult }>(`/psychologists/${id}/invite`),
 };

@@ -1,3 +1,4 @@
+import { msg } from "../../i18n/translate.ts";
 import {
   Bell,
   BellRing,
@@ -40,53 +41,53 @@ export interface NavGroup {
 
 export const NAVIGATION: NavGroup[] = [
   {
-    label: "Overview",
+    label: msg("Overview"),
     items: [
-      { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard, permissions: ["dashboard.overview"] },
-      { label: "System health", href: "/admin/system", icon: HeartPulse, permissions: ["system.view"] },
-      { label: "Live users", href: "/admin/realtime", icon: Radio, permissions: ["realtime.view"] },
+      { label: msg("Dashboard"), href: "/admin/dashboard", icon: LayoutDashboard, permissions: ["dashboard.overview"] },
+      { label: msg("System health"), href: "/admin/system", icon: HeartPulse, permissions: ["system.view"] },
+      { label: msg("Live users"), href: "/admin/realtime", icon: Radio, permissions: ["realtime.view"] },
     ],
   },
   {
-    label: "Patients",
+    label: msg("Patients"),
     items: [
-      { label: "Users", href: "/admin/users", icon: Users, permissions: ["users.list"] },
-      { label: "Diagnostics", href: "/admin/diagnostics", icon: Stethoscope, permissions: ["diagnostics.view"] },
+      { label: msg("Users"), href: "/admin/users", icon: Users, permissions: ["users.list"] },
+      { label: msg("Diagnostics"), href: "/admin/diagnostics", icon: Stethoscope, permissions: ["diagnostics.view"] },
     ],
   },
   {
-    label: "Clinical Operations",
+    label: msg("Clinical Operations"),
     items: [
-      { label: "Crisis Events", href: "/admin/crisis-events", icon: Siren, permissions: ["crisis.view"] },
-      { label: "Clinical Alerts", href: "/admin/clinical-alerts", icon: ShieldAlert, permissions: ["alerts.view"] },
-      { label: "Emergency cases", href: "/admin/emergency", icon: LifeBuoy, permissions: ["emergency.view"] },
+      { label: msg("Crisis Events"), href: "/admin/crisis-events", icon: Siren, permissions: ["crisis.view"] },
+      { label: msg("Clinical Alerts"), href: "/admin/clinical-alerts", icon: ShieldAlert, permissions: ["alerts.view"] },
+      { label: msg("Emergency cases"), href: "/admin/emergency", icon: LifeBuoy, permissions: ["emergency.view"] },
     ],
   },
   {
-    label: "Analytics",
+    label: msg("Analytics"),
     items: [
-      { label: "Detection Quality", href: "/admin/model-drift", icon: Gauge, permissions: ["analytics.view"] },
-      { label: "AI Quality Center", href: "/admin/ai-quality", icon: Sparkles, permissions: ["analytics.view"] },
+      { label: msg("Detection Quality"), href: "/admin/model-drift", icon: Gauge, permissions: ["analytics.view"] },
+      { label: msg("AI Quality Center"), href: "/admin/ai-quality", icon: Sparkles, permissions: ["analytics.view"] },
     ],
   },
   {
-    label: "Operations",
+    label: msg("Operations"),
     items: [
-      { label: "Notifications", href: "/admin/notifications", icon: BellRing, permissions: ["notifications.view"] },
-      { label: "Clinics", href: "/admin/clinics", icon: Building2, permissions: ["clinics.view"] },
-      { label: "Clinic requests", href: "/admin/clinic-requests", icon: Inbox, permissions: ["clinic-requests.view"] },
-      { label: "Psychologists", href: "/admin/psychologists", icon: UserCog, permissions: ["psychologists.view"] },
-      { label: "Assignments", href: "/admin/assignments", icon: UserRoundCheck, permissions: ["assignments.view"] },
-      { label: "Family access", href: "/admin/family", icon: HeartHandshake, permissions: ["family.view"] },
-      { label: "Parent library", href: "/admin/parent-library", icon: BookOpen, permissions: ["parent-library.view"] },
-      { label: "Coverage", href: "/admin/coverage", icon: CalendarClock, permissions: ["coverage.view"] },
-      { label: "Licenses", href: "/admin/licenses", icon: FileBadge, permissions: ["licenses.manage"] },
+      { label: msg("Notifications"), href: "/admin/notifications", icon: BellRing, permissions: ["notifications.view"] },
+      { label: msg("Clinics"), href: "/admin/clinics", icon: Building2, permissions: ["clinics.view"] },
+      { label: msg("Clinic requests"), href: "/admin/clinic-requests", icon: Inbox, permissions: ["clinic-requests.view"] },
+      { label: msg("Psychologists"), href: "/admin/psychologists", icon: UserCog, permissions: ["psychologists.view"] },
+      { label: msg("Assignments"), href: "/admin/assignments", icon: UserRoundCheck, permissions: ["assignments.view"] },
+      { label: msg("Family access"), href: "/admin/family", icon: HeartHandshake, permissions: ["family.view"] },
+      { label: msg("Parent library"), href: "/admin/parent-library", icon: BookOpen, permissions: ["parent-library.view"] },
+      { label: msg("Coverage"), href: "/admin/coverage", icon: CalendarClock, permissions: ["coverage.view"] },
+      { label: msg("Licenses"), href: "/admin/licenses", icon: FileBadge, permissions: ["licenses.manage"] },
     ],
   },
   {
-    label: "Data",
+    label: msg("Data"),
     items: [
-      { label: "Exports", href: "/admin/exports", icon: Download, permissions: ["exports.users", "exports.risks"] },
+      { label: msg("Exports"), href: "/admin/exports", icon: Download, permissions: ["exports.users", "exports.risks"] },
     ],
   },
 ];
@@ -106,14 +107,14 @@ export interface NotificationTarget {
  * screen, so it opens unfocused.
  */
 const TARGETS: Record<NotificationReferenceKind, (id: string) => NotificationTarget> = {
-  CRISIS_EVENT: (id) => ({ href: `/admin/crisis-events?focus=${id}`, label: "Crisis Events", permission: "crisis.view" }),
-  CLINICAL_ALERT: (id) => ({ href: `/admin/clinical-alerts?focus=${id}`, label: "Clinical Alerts", permission: "alerts.view" }),
-  ASSIGNMENT: (id) => ({ href: `/admin/assignments?focus=${id}`, label: "Assignments", permission: "assignments.view" }),
-  PSYCHOLOGIST: (id) => ({ href: `/admin/psychologists?focus=${id}`, label: "Psychologists", permission: "psychologists.view" }),
-  COVERAGE: () => ({ href: "/admin/coverage", label: "Coverage", permission: "coverage.view" }),
-  LICENSE: (id) => ({ href: `/admin/licenses?focus=${id}`, label: "Licenses", permission: "licenses.manage" }),
-  PATIENT: (id) => ({ href: `/admin/users/${id}`, label: "Users", permission: "users.view" }),
-  CLINIC_REQUEST: () => ({ href: "/admin/clinic-requests", label: "Clinic requests", permission: "clinic-requests.view" }),
+  CRISIS_EVENT: (id) => ({ href: `/admin/crisis-events?focus=${id}`, label: msg("Crisis Events"), permission: "crisis.view" }),
+  CLINICAL_ALERT: (id) => ({ href: `/admin/clinical-alerts?focus=${id}`, label: msg("Clinical Alerts"), permission: "alerts.view" }),
+  ASSIGNMENT: (id) => ({ href: `/admin/assignments?focus=${id}`, label: msg("Assignments"), permission: "assignments.view" }),
+  PSYCHOLOGIST: (id) => ({ href: `/admin/psychologists?focus=${id}`, label: msg("Psychologists"), permission: "psychologists.view" }),
+  COVERAGE: () => ({ href: "/admin/coverage", label: msg("Coverage"), permission: "coverage.view" }),
+  LICENSE: (id) => ({ href: `/admin/licenses?focus=${id}`, label: msg("Licenses"), permission: "licenses.manage" }),
+  PATIENT: (id) => ({ href: `/admin/users/${id}`, label: msg("Users"), permission: "users.view" }),
+  CLINIC_REQUEST: () => ({ href: "/admin/clinic-requests", label: msg("Clinic requests"), permission: "clinic-requests.view" }),
 };
 
 export function notificationTarget(reference: NotificationReference | null | undefined): NotificationTarget | null {

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import Image from "next/image";
+import { useT } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 
 const MARK_SRC = "/synq-mark-3d.png";
@@ -18,6 +19,7 @@ const MAX_TILT = 14;
  * reduced motion or use a touch device.
  */
 export function Logo3D({ size = 280, className }: { size?: number; className?: string }) {
+  const t = useT();
   const stage = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
@@ -66,7 +68,7 @@ export function Logo3D({ size = 280, className }: { size?: number; className?: s
       style={{ width: size, height: size }}
       onPointerDown={onPointerDown}
       role="img"
-      aria-label="SynQ logo"
+      aria-label={t("SynQ logo")}
     >
       {/* Soft brand glow and contact shadow give the mark depth on the dark panel. */}
       <div className="pointer-events-none absolute inset-6 rounded-full bg-primary/40 blur-3xl" aria-hidden />

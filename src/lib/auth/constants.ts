@@ -3,6 +3,8 @@ export const ACCESS_COOKIE = "vm_admin_access";
 export const REFRESH_COOKIE = "vm_admin_refresh";
 /** Short-lived 2FA temp_token / setup_token between the password and TOTP steps. */
 export const PENDING_COOKIE = "vm_admin_pending";
+/** The API's opaque mark of a known browser: a stranger failing sign-ins cannot lock it out. Kept at sign-out. */
+export const DEVICE_COOKIE = "vm_admin_device";
 
 /** Backend refresh cookie (path /auth/admin) — forwarded server-to-server only. */
 export const BACKEND_REFRESH_COOKIE = "admin_refresh_token";

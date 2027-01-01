@@ -1,6 +1,7 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { AdminPrincipal } from "@/types/admin";
-import { ACCESS_COOKIE, BACKEND_REFRESH_COOKIE, PENDING_COOKIE, REFRESH_COOKIE } from "./constants";
+import { ACCESS_COOKIE, BACKEND_REFRESH_COOKIE, DEVICE_COOKIE, PENDING_COOKIE, REFRESH_COOKIE } from "./constants";
+import { trustedIpHeaders } from "./client-ip";
 
 /**
  * Server-only admin session helpers (route handlers).
@@ -103,6 +104,17 @@ export async function persistSession(session: BackendSession) {
   jar.delete(PENDING_COOKIE);
 }
 
+export async function getDeviceToken(): Promise<string | undefined> {
+  return (await cookies()).get(DEVICE_COOKIE)?.value;
+}
+
+/** Keeps the `device_token` of an API answer (already unwrapped) in its cookie; it is never put in our own answers. */
+export async function rememberDevice(data: unknown) {
+  const token = (data as { device_token?: unknown } | null)?.device_token;
+  if (typeof token !== "string") return;
+  (await cookies()).set(DEVICE_COOKIE, token, { httpOnly: true, secure: isProd, sameSite: "strict", path: "/", maxAge: 90 * 24 * 60 * 60 });
+}
+
 export async function clearSession() {
   const jar = await cookies();
   jar.delete(ACCESS_COOKIE);
@@ -134,36 +146,96 @@ export async function getPendingChallenge(): Promise<PendingChallenge | null> {
 
 /* --------------------------------------------------------------- refresh */
 
+/** The client IP and proxy secret for the API, from this request's proxy headers (see client-ip.ts). */
+export async function clientIpHeaders(): Promise<Record<string, string>> {
+  const env = { BACKOFFICE_PROXY_SECRET: process.env.BACKOFFICE_PROXY_SECRET, TRUSTED_PROXY_HOPS: process.env.TRUSTED_PROXY_HOPS };
+  return trustedIpHeaders((await headers()).get("x-forwarded-for"), env);
+}
+
+/** The API did not renew the session (outage, timeout, 5xx, 429): nothing was lost, the caller may try again. */
+export class SessionUnavailableError extends Error {
+  constructor() {
+    super("Your session could not be renewed because the server is not answering. You are still signed in and nothing was sent. Please try again.");
+    this.name = "SessionUnavailableError";
+  }
+}
+
+type RefreshResult = BackendSession | "refused" | "unavailable";
+interface RefreshEntry {
+  result: Promise<RefreshResult>;
+  /** A caller stopped waiting: nobody received the new cookie yet, so the result is kept longer. */
+  gaveUp: boolean;
+}
+
 /**
  * The backend rotates refresh tokens and treats the re-use of a revoked token
  * as theft (every session of the admin is revoked). Parallel requests that all
  * hit an expired access token must therefore share ONE refresh call per token;
  * the result stays cached briefly for requests still carrying the old cookie.
+ * A refresh is never aborted: a caller that waits too long gets SessionUnavailableError, and a retry joins the
+ * same call instead of sending the token again.
  */
-const refreshes = new Map<string, Promise<BackendSession | null>>();
+const refreshes = new Map<string, RefreshEntry>();
 const REFRESH_REUSE_WINDOW_MS = 30_000;
+const LATE_REFRESH_WINDOW_MS = 5 * 60_000;
+const REFRESH_WAIT_MS = 10_000;
 
-async function callRefresh(refreshToken: string): Promise<BackendSession | null> {
+/** Refused (401) only when the token or the account is rejected; any other failure is "unavailable". */
+async function callRefresh(refreshToken: string, ipHeaders: Record<string, string>): Promise<RefreshResult> {
+  let res: Response;
   try {
-    const res = await fetch(`${API_BASE}/auth/admin/refresh`, {
+    res = await fetch(`${API_BASE}/auth/admin/refresh`, {
       method: "POST",
-      headers: { Cookie: `${BACKEND_REFRESH_COOKIE}=${encodeURIComponent(refreshToken)}` },
+      headers: { Cookie: `${BACKEND_REFRESH_COOKIE}=${encodeURIComponent(refreshToken)}`, ...ipHeaders },
       cache: "no-store",
     });
-    if (!res.ok) return null;
-    return sessionFromResponse(await readJson(res), res);
   } catch {
-    return null;
+    return "unavailable";
   }
+  if (res.status === 401) return "refused";
+  if (!res.ok) return "unavailable";
+  return sessionFromResponse(await readJson(res), res) ?? "unavailable";
 }
 
-export function refreshSession(refreshToken: string): Promise<BackendSession | null> {
-  const existing = refreshes.get(refreshToken);
-  if (existing) return existing;
-  const pending = callRefresh(refreshToken);
-  refreshes.set(refreshToken, pending);
-  pending.finally(() => setTimeout(() => refreshes.delete(refreshToken), REFRESH_REUSE_WINDOW_MS));
-  return pending;
+/** Keeps the entry for `ms`, unless it was already replaced. Timers never keep the process alive. */
+function forgetAfter(token: string, entry: RefreshEntry, ms: number) {
+  const timer = setTimeout(() => {
+    if (refreshes.get(token) === entry) refreshes.delete(token);
+  }, ms);
+  timer.unref();
+}
+
+/**
+ * Resolves to the renewed session, or null when the backend refused the token (the caller signs out).
+ * Throws SessionUnavailableError when no answer came in time: the cookies must then be kept.
+ */
+export async function refreshSession(refreshToken: string): Promise<BackendSession | null> {
+  // Awaited before the map lookup: the lookup and the insertion below must stay synchronous.
+  const ipHeaders = await clientIpHeaders();
+  let entry = refreshes.get(refreshToken);
+  if (!entry) {
+    const created: RefreshEntry = { result: callRefresh(refreshToken, ipHeaders), gaveUp: false };
+    entry = created;
+    refreshes.set(refreshToken, created);
+    created.result.then((outcome) => {
+      if (outcome !== "unavailable") forgetAfter(refreshToken, created, created.gaveUp ? LATE_REFRESH_WINDOW_MS : REFRESH_REUSE_WINDOW_MS);
+      else if (refreshes.get(refreshToken) === created) refreshes.delete(refreshToken);
+    });
+  }
+
+  const current = entry;
+  const outcome = await new Promise<RefreshResult | "timeout">((resolve) => {
+    const timer = setTimeout(() => {
+      current.gaveUp = true;
+      resolve("timeout");
+    }, REFRESH_WAIT_MS);
+    current.result.then((result) => {
+      clearTimeout(timer);
+      resolve(result);
+    });
+  });
+  if (outcome === "timeout" || outcome === "unavailable") throw new SessionUnavailableError();
+  return outcome === "refused" ? null : outcome;
 }
 
 /**

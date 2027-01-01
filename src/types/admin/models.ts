@@ -93,7 +93,11 @@ export interface AdminUserDetail extends AdminUser {
   baselineWpm: number | null;
   baselineBackspace: number | null;
   deletedAt: string | null;
+  /** Closed account with an open alert nobody holds: the contact can be read, with a reason. */
+  closedContactAvailable?: boolean;
 }
+
+export interface ClosedContact { firstName: string | null; phone: string | null; email: string | null }
 
 export interface RiskHistoryPoint {
   id: string;
@@ -204,17 +208,23 @@ export interface CrisisEvent {
   clinicalAlert: { id: string; status: AlertStatus; routedToId: string | null; slaDeadline?: string | null } | null;
 }
 
+/** Where an open crisis's alert went. `reason` is absent while a clinician holds it. */
+export interface CrisisRouting {
+  clinicalAlertId: string | null;
+  routedToId: string | null;
+  unrouted: boolean;
+  reason?: "ANONYMOUS_SESSION" | "NO_CLINICIAN" | "NO_SAFETY_CONSENT" | "NOBODY_AVAILABLE" | null;
+}
+
 export interface CrisisEventDetail extends CrisisEvent {
   session: UserSession | null;
+  /** Null once the crisis is closed. */
+  routing: CrisisRouting | null;
 }
 
 export interface EscalationResult extends CrisisEventDetail {
-  routing: {
-    clinicalAlertId: string | null;
-    routedToId: string | null;
-    unrouted: boolean;
-    reason?: "ANONYMOUS_SESSION";
-  };
+  /** Null only when the crisis closed at the same instant as the escalation. */
+  routing: CrisisRouting | null;
 }
 
 /* -------------------------------------------------------- Clinical alerts */
@@ -367,6 +377,7 @@ export interface AdminNotification {
   channels: string[];
   createdAt: string;
   user: { id: string; patientNumber: number } | null;
+  admin: { id: string; email: string } | null;
 }
 
 /* ------------------------------------------------------ Clinics/licenses */
@@ -385,6 +396,12 @@ export interface Clinic {
   country: string;
   timezone: string;
   emergencyNumber: string | null;
+  /** null = technical default (15 min). Not validated. */
+  crisisResponseMinutes: number | null;
+  /** null = technical default (72 h). Not validated. */
+  alertResponseHours: number | null;
+  /** Texts to review; null = technical default (24 h). Not validated. */
+  reviewResponseHours: number | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -393,9 +410,17 @@ export interface Clinic {
 
 export interface ClinicInput {
   name: string;
-  country: string;
+  /** Create only: a clinic never changes country. */
+  country?: string;
   timezone?: string;
+  /** Sent only when the clinic has no number yet: it is never changed or cleared. */
   emergencyNumber?: string;
+  /** null restores the technical default (update only). */
+  crisisResponseMinutes?: number | null;
+  /** null restores the technical default (update only). */
+  alertResponseHours?: number | null;
+  /** null restores the technical default (update only). */
+  reviewResponseHours?: number | null;
 }
 
 export interface LicenseVerifyInput {
@@ -404,6 +429,11 @@ export interface LicenseVerifyInput {
   authorityName?: string;
   expiresAt?: string;
   evidenceUrl?: string;
+}
+
+/** The verification answer: the account status the verification left (a suspended clinician stays suspended). */
+export interface LicenseVerifyResult extends LicenseVerification {
+  psychologistStatus: PsychologistStatus;
 }
 
 export interface LicenseVerification {
@@ -453,6 +483,10 @@ export interface PatientAssignment {
   psychologistDeclinedAt: string | null;
   declineReason: string | null;
   isPrimary: boolean;
+  /** Set when a colleague proposed this follow-up as a transfer of their own patient. */
+  transferFromId?: string | null;
+  /** Set by the list endpoint: whether the patient has an ACTIVE primary clinician. */
+  patientHasPrimary?: boolean;
   assignedAt: string;
   consentedAt: string | null;
   endedAt: string | null;
@@ -479,6 +513,8 @@ export interface ClinicAccessRequest {
   country: "AE" | "TN";
   phone: string | null;
   message: string | null;
-  language: "EN" | "AR";
+  language: Language;
   createdAt: string;
 }
+
+export interface ClinicalRule { key: string; label: string; condition: string; usedFor: string; active: boolean; validated: boolean }

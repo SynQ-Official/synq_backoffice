@@ -42,7 +42,7 @@ async function call<T>(action: string, init: { method?: "GET" | "POST"; body?: u
 export const authApi = {
   login: (email: string, password: string) => call<LoginResult>("login", { body: { email, password } }),
   verify2fa: (token: string) => call<LoginResult>("2fa-verify", { body: { token } }),
-  enable2fa: () => call<TwoFactorEnrollment>("2fa-enable", { body: {} }),
+  enable2fa: (password: string) => call<TwoFactorEnrollment>("2fa-enable", { body: { password } }),
   confirm2fa: (token: string) => call<LoginResult>("2fa-confirm", { body: { token } }),
   refresh: () => call<LoginResult>("refresh", { body: {} }),
   logout: () => call<{ status: string }>("logout", { body: {} }),
@@ -51,4 +51,6 @@ export const authApi = {
   forgotPassword: (email: string) => call<{ status: string }>("forgot-password", { body: { email } }),
   resetPassword: (token: string, password: string, confirmPassword: string) =>
     call<{ status: string }>("reset-password", { body: { token, password, confirmPassword } }),
+  /** "invalid_link" (or "validation") on the error: the link is unusable. */
+  unlock: (token: string) => call<{ status: string }>("unlock", { body: { token } }),
 };

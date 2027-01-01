@@ -1,7 +1,9 @@
 "use client";
 
+import { useT } from "@/i18n/I18nProvider";
 import { useState } from "react";
-import { Building2, Clock, Globe2, PencilLine, Phone, Plus, Stethoscope, Trash2, Users } from "lucide-react";
+import { Building2, Clock, Globe2, PencilLine, Phone, Plus, ShieldAlert, ShieldCheck, Stethoscope, Trash2, Users } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,6 +20,7 @@ import { clinicsApi } from "@/lib/api/operations";
 import { CLINICIAN_ROLE_LABELS, PSYCHOLOGIST_STATUS_META } from "@/lib/constants/status";
 import { formatDate, formatNumber } from "@/lib/formatters";
 import type { Clinic, ClinicInput, ClinicianRole } from "@/types/admin";
+import { clinicPayload } from "@/lib/clinic-form";
 import { checkPhone } from "@/lib/phone";
 import { errorFor, fieldMessage } from "@/lib/field-errors";
 
@@ -31,9 +34,12 @@ interface Draft {
   country: string;
   timezone: string;
   emergencyNumber: string;
+  crisisResponseMinutes: string;
+  alertResponseHours: string;
+  reviewResponseHours: string;
 }
 
-const EMPTY: Draft = { name: "", country: "", timezone: "Europe/Paris", emergencyNumber: "" };
+const EMPTY: Draft = { name: "", country: "TN", timezone: "Africa/Tunis", emergencyNumber: "", crisisResponseMinutes: "", alertResponseHours: "", reviewResponseHours: "" };
 
 function ClinicFormDialog({
   clinic,
@@ -44,11 +50,22 @@ function ClinicFormDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   const editing = !!clinic;
+  // An existing number is never changed, and a foreign clinic gets none: the API refuses both.
+  const numberLocked = !!clinic && (!!clinic.emergencyNumber || clinic.country !== "TN");
   // Mounted with a key per clinic so the draft always starts from the right record.
   const [draft, setDraft] = useState<Draft>(() =>
     clinic
-      ? { name: clinic.name, country: clinic.country, timezone: clinic.timezone, emergencyNumber: clinic.emergencyNumber ?? "" }
+      ? {
+          name: clinic.name,
+          country: clinic.country,
+          timezone: clinic.timezone,
+          emergencyNumber: clinic.emergencyNumber ?? "",
+          crisisResponseMinutes: clinic.crisisResponseMinutes?.toString() ?? "",
+          alertResponseHours: clinic.alertResponseHours?.toString() ?? "",
+          reviewResponseHours: clinic.reviewResponseHours?.toString() ?? "",
+        }
       : EMPTY,
   );
 
@@ -56,7 +73,7 @@ function ClinicFormDialog({
     (input: ClinicInput) => (clinic ? clinicsApi.update(clinic.id, input) : clinicsApi.create(input)),
     {
       invalidate: ["clinics", "clinical-alerts"],
-      successMessage: editing ? "Clinic updated" : "Clinic created",
+      successMessage: editing ? t("Clinic updated") : t("Clinic created"),
       onSuccess: () => onOpenChange(false),
     },
   );
@@ -70,26 +87,30 @@ function ClinicFormDialog({
   // What the API refused, by field (shown until the field is edited), under what is checked here.
   const refused = (field: string) => {
     const e = errorFor(mutation.error?.fieldErrors ?? [], field);
-    return e ? fieldMessage(e.code) : null;
+    return e ? fieldMessage(e.code, t) : null;
   };
   const nameError =
-    draft.name.trim().length === 0 ? "Name is required." : draft.name.trim().length > NAME_MAX ? `Maximum ${NAME_MAX} characters.` : refused("name");
+    draft.name.trim().length === 0 ? t("Name is required.") : draft.name.trim().length > NAME_MAX ? t("Maximum {max} characters.", { max: NAME_MAX }) : refused("name");
   const countryError =
-    draft.country.trim().length === 0 ? "Country is required." : draft.country.trim().length > COUNTRY_MAX ? `Maximum ${COUNTRY_MAX} characters.` : refused("country");
-  const timezoneError = draft.timezone.trim().length > TIMEZONE_MAX ? `Maximum ${TIMEZONE_MAX} characters.` : refused("timezone");
+    draft.country.trim().length === 0 ? t("Country is required.") : draft.country.trim().length > COUNTRY_MAX ? t("Maximum {max} characters.", { max: COUNTRY_MAX }) : refused("country");
+  const timezoneError =
+    editing && draft.timezone.trim().length === 0
+      ? t("Timezone is required.")
+      : draft.timezone.trim().length > TIMEZONE_MAX
+        ? t("Maximum {max} characters.", { max: TIMEZONE_MAX })
+        : refused("timezone");
   // An emergency number is a real number (international form) or a short code such as 999; the API stores it normalised.
-  const phone = draft.emergencyNumber.trim() ? checkPhone(draft.emergencyNumber, "emergency") : null;
-  const phoneError = phone && !phone.ok ? fieldMessage(phone.code) : refused("emergencyNumber");
-  const valid = !nameError && !countryError && !timezoneError && !phoneError;
+  const phone = !numberLocked && draft.emergencyNumber.trim() ? checkPhone(draft.emergencyNumber, "emergency") : null;
+  const phoneError = phone && !phone.ok ? fieldMessage(phone.code, t) : refused("emergencyNumber");
+  const payload = clinicPayload({ ...draft, emergencyNumber: phone?.ok ? phone.phone : "" }, editing, t);
+  // A delay the form cannot read is named in the payload's own message; the API's refusal is shown on its field.
+  const delayError = (field: "crisisResponseMinutes" | "alertResponseHours" | "reviewResponseHours") =>(!payload.ok && payload.field === field ? payload.message : refused(field));
+  const valid = !nameError && !countryError && !timezoneError && !phoneError && payload.ok;
 
   const submit = () => {
-    if (!valid) return;
-    const input: ClinicInput = {
-      name: draft.name.trim(),
-      country: draft.country.trim(),
-      timezone: draft.timezone.trim() || undefined,
-      emergencyNumber: phone?.ok ? phone.phone : undefined,
-    };
+    if (!payload.ok) return;
+    // Editing sends an emptied emergency number as null (cleared); creating leaves it out.
+    const input: ClinicInput = payload.input;
     void mutation.mutate(input);
   };
 
@@ -97,39 +118,58 @@ function ClinicFormDialog({
     <FormDialog error={mutation.error}
       open={open}
       onOpenChange={onOpenChange}
-      title={editing ? `Edit ${clinic.name}` : "New clinic"}
-      description="The emergency number is surfaced to clinicians handling a crisis routed to this clinic."
-      submitLabel={editing ? "Save changes" : "Create clinic"}
+      title={editing ? t("Edit {name}", { name: clinic.name }) : t("New clinic")}
+      description={t("The emergency number is surfaced to clinicians handling a crisis routed to this clinic.")}
+      submitLabel={editing ? t("Save changes") : t("Create clinic")}
       isPending={mutation.isPending}
       canSubmit={valid}
       onSubmit={submit}
     >
-      <Field label="Name" htmlFor="clinic-name" error={nameError}>
-        <Input id="clinic-name" value={draft.name} maxLength={NAME_MAX} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Abu Dhabi Central Clinic" />
+      <Field label={t("Name")} htmlFor="clinic-name" error={nameError}>
+        <Input id="clinic-name" value={draft.name} maxLength={NAME_MAX} onChange={(e) => set("name", e.target.value)} placeholder={t("e.g. Abu Dhabi Central Clinic")} />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Country" htmlFor="clinic-country" error={countryError}>
-          <Input id="clinic-country" value={draft.country} maxLength={COUNTRY_MAX} onChange={(e) => set("country", e.target.value)} placeholder="e.g. United Arab Emirates" />
+        <Field label={t("Country")} htmlFor="clinic-country" error={countryError}>
+          <Input id="clinic-country" value={draft.country === "TN" ? t("Tunisia (TN)") : draft.country} readOnly />
         </Field>
-        <Field label="Timezone" htmlFor="clinic-timezone" error={timezoneError} hint="IANA name, e.g. Asia/Dubai">
+        <Field label={t("Timezone")} htmlFor="clinic-timezone" error={timezoneError} hint={editing ? t("IANA name, e.g. Asia/Dubai") : t("IANA name, e.g. Asia/Dubai. Empty = UTC")}>
           <Input id="clinic-timezone" value={draft.timezone} maxLength={TIMEZONE_MAX} onChange={(e) => set("timezone", e.target.value)} />
         </Field>
       </div>
-      <Field label="Emergency number" htmlFor="clinic-emergency" error={phoneError} hint="Optional. International format (+971…) or a short code (999).">
-        <Input id="clinic-emergency" value={draft.emergencyNumber} maxLength={PHONE_MAX} onChange={(e) => set("emergencyNumber", e.target.value)} placeholder="e.g. +971 50 123 4567, or a short code like 999" />
+      <Field label={t("Emergency number")} htmlFor="clinic-emergency" error={phoneError} hint={t("Optional. International format (+971…) or a short code (999).")}>
+        <Input id="clinic-emergency" value={draft.emergencyNumber} maxLength={PHONE_MAX} readOnly={numberLocked} onChange={(e) => set("emergencyNumber", e.target.value)} placeholder={t("e.g. +971 50 123 4567, or a short code like 999")} />
       </Field>
+      <div className="space-y-3 rounded-lg border border-border/60 p-3">
+        <div className="flex items-center gap-2">
+          <span className="text-[13px] font-medium">{t("Response delays")}</span>
+          <Badge tone="warning">{t("Not validated")}</Badge>
+        </div>
+        <p className="text-xs text-muted-foreground">{t("Empty = the technical default (15 min for a crisis, 24 h for a text to review, 72 h for other alerts). These delays are not clinical rules.")}</p>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label={t("Crisis response (minutes)")} htmlFor="clinic-crisis-minutes" error={delayError("crisisResponseMinutes")}>
+            <Input id="clinic-crisis-minutes" inputMode="numeric" value={draft.crisisResponseMinutes} placeholder="15" onChange={(e) => set("crisisResponseMinutes", e.target.value)} />
+          </Field>
+          <Field label={t("Text to review (hours)")} htmlFor="clinic-review-hours" error={delayError("reviewResponseHours")}>
+            <Input id="clinic-review-hours" inputMode="numeric" value={draft.reviewResponseHours} placeholder="24" onChange={(e) => set("reviewResponseHours", e.target.value)} />
+          </Field>
+          <Field label={t("Other alerts (hours)")} htmlFor="clinic-alert-hours" error={delayError("alertResponseHours")}>
+            <Input id="clinic-alert-hours" inputMode="numeric" value={draft.alertResponseHours} placeholder="72" onChange={(e) => set("alertResponseHours", e.target.value)} />
+          </Field>
+        </div>
+      </div>
     </FormDialog>
   );
 }
 
 function MemberRow({ member }: { member: Clinic["members"][number] }) {
+  const t = useT();
   return (
     <li className="flex items-center justify-between gap-3 px-3.5 py-2.5">
       <div className="min-w-0">
         <p className="truncate text-[13px] font-medium">
-          {[member.firstName, member.lastName].filter(Boolean).join(" ") || "Unnamed clinician"}
+          {[member.firstName, member.lastName].filter(Boolean).join(" ") || t("Unnamed clinician")}
         </p>
-        <p className="truncate text-xs text-muted-foreground">{CLINICIAN_ROLE_LABELS[member.clinicalRole as ClinicianRole] ?? member.clinicalRole}</p>
+        <p className="truncate text-xs text-muted-foreground">{t(CLINICIAN_ROLE_LABELS[member.clinicalRole as ClinicianRole] ?? member.clinicalRole)}</p>
       </div>
       <StatusBadge value={member.status} meta={PSYCHOLOGIST_STATUS_META} />
     </li>
@@ -137,13 +177,19 @@ function MemberRow({ member }: { member: Clinic["members"][number] }) {
 }
 
 export function ClinicsView() {
+  const t = useT();
   const [editing, setEditing] = useState<Clinic | null>(null);
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<Clinic | null>(null);
+  const [changingStatus, setChangingStatus] = useState<Clinic | null>(null);
   const q = useApiQuery(["clinics", "list"], clinicsApi.list);
   const remove = useApiMutation((id: string) => clinicsApi.remove(id), {
     invalidate: ["clinics", "clinical-alerts"],
-    successMessage: "Clinic removed",
+    successMessage: t("Clinic removed"),
+  });
+  const setStatus = useApiMutation((v: { id: string; isActive: boolean; reason: string }) => clinicsApi.setStatus(v.id, v.isActive, v.reason), {
+    invalidate: ["clinics", "clinical-alerts", "psychologists"],
+    successMessage: (clinic) => (clinic.isActive ? t("Clinic reopened") : t("Clinic suspended")),
   });
 
   const clinics = q.data;
@@ -153,12 +199,12 @@ export function ClinicsView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Clinics"
-        description="Clinical sites and the clinicians attached to them. Crisis and alert routing is scoped to these clinics."
+        title={t("Clinics")}
+        description={t("Clinical sites and the clinicians attached to them. Crisis and alert routing is scoped to these clinics.")}
         actions={
           <Can permission="clinics.manage">
             <Button size="sm" onClick={() => setCreating(true)}>
-              <Plus /> New clinic
+              <Plus /> {t("New clinic")}
             </Button>
           </Can>
         }
@@ -174,12 +220,12 @@ export function ClinicsView() {
         <Card>
           <EmptyState
             icon={Building2}
-            title="No clinics registered"
-            description="Create the first clinic so crisis events and clinical alerts can be routed to a care team."
+            title={t("No clinics registered")}
+            description={t("Create the first clinic so crisis events and clinical alerts can be routed to a care team.")}
             action={
               <Can permission="clinics.manage">
                 <Button size="sm" onClick={() => setCreating(true)}>
-                  <Plus /> New clinic
+                  <Plus /> {t("New clinic")}
                 </Button>
               </Can>
             }
@@ -193,7 +239,7 @@ export function ClinicsView() {
                 <Building2 className="size-4" aria-hidden />
               </span>
               <div>
-                <p className="text-[13px] text-muted-foreground">Clinics</p>
+                <p className="text-[13px] text-muted-foreground">{t("Clinics")}</p>
                 <p className="text-xl font-semibold tabular-nums">{formatNumber(clinics.length)}</p>
               </div>
             </Card>
@@ -202,7 +248,7 @@ export function ClinicsView() {
                 <Stethoscope className="size-4" aria-hidden />
               </span>
               <div>
-                <p className="text-[13px] text-muted-foreground">Active clinics</p>
+                <p className="text-[13px] text-muted-foreground">{t("Active clinics")}</p>
                 <p className="text-xl font-semibold tabular-nums">{formatNumber(activeClinics)}</p>
               </div>
             </Card>
@@ -211,7 +257,7 @@ export function ClinicsView() {
                 <Users className="size-4" aria-hidden />
               </span>
               <div>
-                <p className="text-[13px] text-muted-foreground">Clinicians</p>
+                <p className="text-[13px] text-muted-foreground">{t("Clinicians")}</p>
                 <p className="text-xl font-semibold tabular-nums">{formatNumber(totalMembers)}</p>
               </div>
             </Card>
@@ -224,7 +270,7 @@ export function ClinicsView() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="truncate text-[15px] font-semibold tracking-tight">{clinic.name}</h3>
-                      <BooleanBadge value={clinic.isActive} trueLabel="Active" falseLabel="Inactive" />
+                      <BooleanBadge value={clinic.isActive} trueLabel={t("Active")} falseLabel={t("Suspended")} />
                     </div>
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
@@ -245,13 +291,16 @@ export function ClinicsView() {
                   </div>
                   <Can permission="clinics.manage">
                     <div className="flex shrink-0 items-center gap-1.5">
-                      <Button variant="outline" size="icon-sm" aria-label={`Edit ${clinic.name}`} onClick={() => setEditing(clinic)}>
+                      <Button variant="outline" size="sm" onClick={() => setChangingStatus(clinic)}>
+                        {clinic.isActive ? <><ShieldAlert /> {t("Suspend")}</> : <><ShieldCheck /> {t("Reopen")}</>}
+                      </Button>
+                      <Button variant="outline" size="icon-sm" aria-label={t("Edit {name}", { name: clinic.name })} onClick={() => setEditing(clinic)}>
                         <PencilLine />
                       </Button>
                       <Button
                         variant="outline"
                         size="icon-sm"
-                        aria-label={`Remove ${clinic.name}`}
+                        aria-label={t("Remove {name}", { name: clinic.name })}
                         className="text-muted-foreground hover:text-destructive"
                         onClick={() => setDeleting(clinic)}
                       >
@@ -264,13 +313,13 @@ export function ClinicsView() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-semibold uppercase tracking-wide text-subtle-foreground">
-                      Care team · {clinic.members.length}
+                      {t("Care team · {count}", { count: clinic.members.length })}
                     </p>
                     <CopyableId value={clinic.id} display={clinic.id.slice(0, 8)} />
                   </div>
                   {clinic.members.length === 0 ? (
                     <p className="rounded-lg border px-3.5 py-3 text-[13px] text-muted-foreground">
-                      No clinician attached to this clinic yet.
+                      {t("No clinician attached to this clinic yet.")}
                     </p>
                   ) : (
                     <ul className="divide-y rounded-lg border">
@@ -281,7 +330,7 @@ export function ClinicsView() {
                   )}
                 </div>
 
-                <p className="mt-auto text-xs text-subtle-foreground">Created {formatDate(clinic.createdAt)}</p>
+                <p className="mt-auto text-xs text-subtle-foreground">{t("Created {date}", { date: formatDate(clinic.createdAt) })}</p>
               </Card>
             ))}
           </div>
@@ -291,13 +340,28 @@ export function ClinicsView() {
       {creating && <ClinicFormDialog key="new" open onOpenChange={(o) => !o && setCreating(false)} />}
       {editing && <ClinicFormDialog key={editing.id} clinic={editing} open onOpenChange={(o) => !o && setEditing(null)} />}
       <ConfirmDialog
+        open={!!changingStatus}
+        onOpenChange={(o) => !o && setChangingStatus(null)}
+        title={changingStatus?.isActive ? t("Suspend {name}?", { name: changingStatus.name }) : t("Reopen {name}?", { name: changingStatus?.name ?? t("this clinic") })}
+        description={
+          changingStatus?.isActive
+            ? t("No new clinician or patient can join this clinic while it is suspended. Current follow-ups, alerts and SOS continue.")
+            : t("Clinicians can be activated and patients can join this clinic again.")
+        }
+        confirmLabel={changingStatus?.isActive ? t("Suspend clinic") : t("Reopen clinic")}
+        destructive={!!changingStatus?.isActive}
+        reason={{ label: t("Reason"), placeholder: t("Why is this clinic changing status?"), maxLength: 300 }}
+        isPending={setStatus.isPending}
+        onConfirm={async (reason) => !!changingStatus && !!(await setStatus.mutate({ id: changingStatus.id, isActive: !changingStatus.isActive, reason }))}
+      />
+      <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Remove ${deleting?.name ?? "this clinic"}?`}
-        description="The clinic is removed from the admin console. Its clinicians and existing alert history are not modified. Alerts already routed there stay routed."
-        confirmLabel="Remove clinic"
+        title={t("Remove {name}?", { name: deleting?.name ?? t("this clinic") })}
+        description={t("The clinic is removed from the admin console. Its clinicians and existing alert history are not modified. Alerts already routed there stay routed.")}
+        confirmLabel={t("Remove clinic")}
         destructive
-        reason={{ label: "Reason", placeholder: "Why is this clinic being removed?", maxLength: 300, required: false }}
+        reason={{ label: t("Reason"), placeholder: t("Why is this clinic being removed?"), maxLength: 300, required: false }}
         isPending={remove.isPending}
         onConfirm={async () => {
           if (!deleting) return false;

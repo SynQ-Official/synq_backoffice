@@ -1,5 +1,7 @@
 "use client";
 
+import type { T } from "@/i18n/translate";
+import { msg } from "@/i18n/translate";
 import { useState } from "react";
 import { Hourglass, Percent, Stethoscope, TimerReset } from "lucide-react";
 import { BreakdownBarChart } from "@/components/admin/charts/breakdown-bar-chart";
@@ -40,6 +42,7 @@ import {
   type Language,
   type RiskLevel,
 } from "@/types/admin";
+import { useT } from "@/i18n/I18nProvider";
 
 type Filters = Omit<DiagnosticFilters, "page" | "limit">;
 
@@ -47,49 +50,49 @@ const INITIAL: Filters = {};
 const URL_KEYS = ["status", "riskLevel", "orientation", "language", "claimed", "from", "to"] as const satisfies readonly (keyof Filters)[];
 
 const FUNNEL_LABELS: Record<string, string> = {
-  started: "Started",
-  completed: "Completed",
-  claimed: "Claimed by a clinician",
+  started: msg("Started"),
+  completed: msg("Completed"),
+  claimed: msg("Claimed by a clinician"),
 };
 
-function diagnosticColumns(): Column<DiagnosticSession>[] {
+function diagnosticColumns(t: T): Column<DiagnosticSession>[] {
   return [
     {
       id: "stage",
-      header: "Session",
+      header: t("Session"),
       hideable: false,
       cell: (d) => (
         <div className="min-w-0">
           <p className="font-medium">{humanize(d.stage)}</p>
           <p className="truncate text-xs text-muted-foreground">
-            {d.messageCount} messages · attempt {d.attemptNumber}
+            {t.n(d.messageCount, "{count} message", "{count} messages")} · {t("attempt {number}", { number: d.attemptNumber })}
           </p>
         </div>
       ),
     },
-    { id: "status", header: "Status", cell: (d) => <StatusBadge value={d.status} meta={DIAGNOSTIC_STATUS_META} /> },
-    { id: "risk", header: "Risk", cell: (d) => <RiskBadge level={d.riskLevel} />, hideBelow: "sm" },
+    { id: "status", header: t("Status"), cell: (d) => <StatusBadge value={d.status} meta={DIAGNOSTIC_STATUS_META} /> },
+    { id: "risk", header: t("Risk"), cell: (d) => <RiskBadge level={d.riskLevel} />, hideBelow: "sm" },
     {
       id: "orientation",
-      header: "Orientation",
+      header: t("Orientation"),
       hideBelow: "lg",
-      cell: (d) => <span className="text-muted-foreground">{d.orientation ? DISEASE_LABELS[d.orientation] : "—"}</span>,
+      cell: (d) => <span className="text-muted-foreground">{d.orientation ? t(DISEASE_LABELS[d.orientation]) : "—"}</span>,
     },
-    { id: "lang", header: "Language", hideBelow: "xl", cell: (d) => LANGUAGE_LABELS[d.language] ?? d.language },
+    { id: "lang", header: t("Language"), hideBelow: "xl", cell: (d) => t(LANGUAGE_LABELS[d.language] ?? d.language) },
     {
       id: "confidence",
-      header: "Confidence",
+      header: t("Confidence"),
       hideBelow: "xl",
       align: "right",
       cell: (d) => <span className="tabular-nums">{d.confidence === null ? "—" : formatRatio(d.confidence)}</span>,
     },
     {
       id: "activity",
-      header: "Last activity",
+      header: t("Last activity"),
       cell: (d) => (
         <div>
           <p className="text-[13px]">{formatRelative(d.lastActivityAt)}</p>
-          <p className="text-xs text-muted-foreground">{d.completedAt ? `Completed ${formatDateTime(d.completedAt)}` : "Not completed"}</p>
+          <p className="text-xs text-muted-foreground">{d.completedAt ? t("Completed {date}", { date: formatDateTime(d.completedAt) }) : t("Not completed")}</p>
         </div>
       ),
     },
@@ -97,6 +100,7 @@ function diagnosticColumns(): Column<DiagnosticSession>[] {
 }
 
 function DiagnosticDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
+  const t = useT();
   const q = useApiQuery(id ? ["diagnostics", "detail", id] : null, () => diagnosticsApi.get(id!));
   const d = q.data;
 
@@ -104,8 +108,8 @@ function DiagnosticDrawer({ id, onClose }: { id: string | null; onClose: () => v
     <DetailDrawer
       open={!!id}
       onOpenChange={(open) => !open && onClose()}
-      title={d ? humanize(d.stage) : "Diagnostic session"}
-      description={d ? `Started ${formatDateTime(d.createdAt)}` : "Loading…"}
+      title={d ? humanize(d.stage) : t("Diagnostic session")}
+      description={d ? t("Started {date}", { date: formatDateTime(d.createdAt) }) : t("Loading…")}
       badges={
         d && (
           <>
@@ -121,39 +125,38 @@ function DiagnosticDrawer({ id, onClose }: { id: string | null; onClose: () => v
         <LoadingBlock rows={6} />
       ) : (
         <>
-          <DetailSection title="Session">
-            <DetailRow label="Identifier">
+          <DetailSection title={t("Session")}>
+            <DetailRow label={t("Identifier")}>
               <CopyableId value={d.id} display={d.id.slice(0, 13)} />
             </DetailRow>
-            <DetailRow label="Status">
+            <DetailRow label={t("Status")}>
               <StatusBadge value={d.status} meta={DIAGNOSTIC_STATUS_META} />
             </DetailRow>
-            <DetailRow label="Stage">{humanize(d.stage)}</DetailRow>
-            <DetailRow label="Language">{LANGUAGE_LABELS[d.language] ?? d.language}</DetailRow>
-            <DetailRow label="Messages">{formatNumber(d.messageCount)}</DetailRow>
-            <DetailRow label="Attempt">{d.attemptNumber}</DetailRow>
-            <DetailRow label="Mira version">{d.miraVersion ?? "—"}</DetailRow>
+            <DetailRow label={t("Stage")}>{humanize(d.stage)}</DetailRow>
+            <DetailRow label={t("Language")}>{t(LANGUAGE_LABELS[d.language] ?? d.language)}</DetailRow>
+            <DetailRow label={t("Messages")}>{formatNumber(d.messageCount)}</DetailRow>
+            <DetailRow label={t("Attempt")}>{d.attemptNumber}</DetailRow>
+            <DetailRow label={t("Mira version")}>{d.miraVersion ?? "—"}</DetailRow>
           </DetailSection>
-          <DetailSection title="Assessment">
-            <DetailRow label="Risk level">
+          <DetailSection title={t("Assessment")}>
+            <DetailRow label={t("Risk level")}>
               <RiskBadge level={d.riskLevel} />
             </DetailRow>
-            <DetailRow label="Last safety level">
+            <DetailRow label={t("Last safety level")}>
               <RiskBadge level={d.lastSafetyLevel} />
             </DetailRow>
-            <DetailRow label="Orientation">{d.orientation ? DISEASE_LABELS[d.orientation] : "Not determined"}</DetailRow>
-            <DetailRow label="Confidence">{d.confidence === null ? "—" : formatRatio(d.confidence)}</DetailRow>
+            <DetailRow label={t("Orientation")}>{d.orientation ? t(DISEASE_LABELS[d.orientation]) : t("Not determined")}</DetailRow>
+            <DetailRow label={t("Confidence")}>{d.confidence === null ? "—" : formatRatio(d.confidence)}</DetailRow>
           </DetailSection>
-          <DetailSection title="Lifecycle">
-            <DetailRow label="Created">{formatDateTime(d.createdAt)}</DetailRow>
-            <DetailRow label="Last activity">{formatDateTime(d.lastActivityAt)}</DetailRow>
-            <DetailRow label="Claimed">{d.claimedAt ? formatDateTime(d.claimedAt) : "Not claimed"}</DetailRow>
-            <DetailRow label="Completed">{d.completedAt ? formatDateTime(d.completedAt) : "Not completed"}</DetailRow>
-            <DetailRow label="Expires">{d.expiresAt ? formatDateTime(d.expiresAt) : "No expiry"}</DetailRow>
+          <DetailSection title={t("Lifecycle")}>
+            <DetailRow label={t("Created")}>{formatDateTime(d.createdAt)}</DetailRow>
+            <DetailRow label={t("Last activity")}>{formatDateTime(d.lastActivityAt)}</DetailRow>
+            <DetailRow label={t("Claimed")}>{d.claimedAt ? formatDateTime(d.claimedAt) : t("Not claimed")}</DetailRow>
+            <DetailRow label={t("Completed")}>{d.completedAt ? formatDateTime(d.completedAt) : t("Not completed")}</DetailRow>
+            <DetailRow label={t("Expires")}>{d.expiresAt ? formatDateTime(d.expiresAt) : t("No expiry")}</DetailRow>
           </DetailSection>
           <PrivacyNote>
-            Mira prompts, patient answers and generated reports are never available in the admin platform. Only session metadata is
-            shown.
+            {t("Mira prompts, patient answers and generated reports are never available in the admin platform. Only session metadata is shown.")}
           </PrivacyNote>
         </>
       )}
@@ -162,6 +165,7 @@ function DiagnosticDrawer({ id, onClose }: { id: string | null; onClose: () => v
 }
 
 function AnalyticsSection({ range }: { range: DateRangeValue }) {
+  const t = useT();
   const stats = useApiQuery(["diagnostics", "stats", range], () => diagnosticsApi.stats(range));
   const funnel = useApiQuery(["diagnostics", "funnel", range], () => diagnosticsApi.funnel(range));
   const s = stats.data;
@@ -169,7 +173,7 @@ function AnalyticsSection({ range }: { range: DateRangeValue }) {
   const statusRows = countsToBreakdown(s?.byStatus, { order: [...DIAGNOSTIC_STATUSES], colors: { COMPLETED: "var(--status-good)", ABANDONED: "var(--status-warning)", EXPIRED: "var(--status-neutral)", BLOCKED: "var(--status-critical)" } });
   const riskRows = countsToBreakdown(s?.byRiskLevel, {
     order: [...RISK_LEVELS],
-    labels: { ...RISK_META, NONE: "Not assessed" },
+    labels: { ...RISK_META, NONE: msg("Not assessed") },
     colors: { ...RISK_META, NONE: "var(--status-neutral)" },
   });
   const orientationRows = countsToBreakdown(s?.byOrientation, {
@@ -181,11 +185,13 @@ function AnalyticsSection({ range }: { range: DateRangeValue }) {
   const steps =
     funnel.data?.steps.map((step) => ({
       key: step.step,
-      label: FUNNEL_LABELS[step.step] ?? humanize(step.step),
+      label: t(FUNNEL_LABELS[step.step] ?? humanize(step.step)),
       count: step.count,
       rate: step.rateFromPrevious,
-      note: step.unit === "users" ? "users" : "sessions",
+      note: step.unit === "users" ? t("users") : t("sessions"),
     })) ?? [];
+
+  const translated = <R extends { label: string }>(rows: R[]) => rows.map((r) => ({ ...r, label: t(r.label) }));
 
   if (stats.error || funnel.error) {
     return (
@@ -199,46 +205,46 @@ function AnalyticsSection({ range }: { range: DateRangeValue }) {
     <div className="space-y-4">
       <StatGrid>
         <StatCard
-          label="Mira sessions in period"
+          label={t("Mira sessions in period")}
           icon={Stethoscope}
-          loading={stats.isLoading}
+          loading={stats.isLoading} error={stats.error} onRetry={stats.refetch}
           value={formatNumber(s?.total)}
-          hint={range.from || range.to ? "Selected period" : "All time"}
+          hint={range.from || range.to ? t("Selected period") : t("All time")}
         />
         <StatCard
-          label="Completion rate"
+          label={t("Completion rate")}
           icon={Percent}
           emphasis="success"
-          loading={stats.isLoading}
+          loading={stats.isLoading} error={stats.error} onRetry={stats.refetch}
           value={formatRatio(s?.completionRate)}
-          hint="Completed ÷ started"
+          hint={t("Completed ÷ started")}
         />
         <StatCard
-          label="Abandonment rate"
+          label={t("Abandonment rate")}
           icon={Hourglass}
           emphasis={(s?.abandonmentRate ?? 0) > 0.3 ? "warning" : "default"}
-          loading={stats.isLoading}
+          loading={stats.isLoading} error={stats.error} onRetry={stats.refetch}
           value={formatRatio(s?.abandonmentRate)}
-          hint="Abandoned ÷ started"
+          hint={t("Abandoned ÷ started")}
         />
         <StatCard
-          label="Sessions in progress"
+          label={t("Sessions in progress")}
           icon={TimerReset}
-          loading={stats.isLoading}
+          loading={stats.isLoading} error={stats.error} onRetry={stats.refetch}
           value={formatNumber(s?.byStatus?.ACTIVE)}
-          hint="Started and not finished"
+          hint={t("Started and not finished")}
         />
       </StatGrid>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <ChartCard
-          title="Diagnostic funnel"
-          description="Started → completed → claimed"
+          title={t("Diagnostic funnel")}
+          description={t("Started → completed → claimed")}
           isLoading={funnel.isLoading}
           isEmpty={(funnel.data?.steps[0]?.count ?? 0) === 0}
-          emptyLabel="No diagnostic activity in this period"
+          emptyLabel={t("No diagnostic activity in this period")}
           table={{
-            columns: ["Step", "Count", "Step conversion"],
+            columns: [t("Step"), t("Count"), t("Step conversion")],
             rows: steps.map((step) => [step.label, formatNumber(step.count), step.rate === undefined ? "—" : formatRatio(step.rate)]),
           }}
         >
@@ -249,18 +255,18 @@ function AnalyticsSection({ range }: { range: DateRangeValue }) {
           </div>
         </ChartCard>
         <ChartCard
-          title="Outcomes"
-          description="Sessions by status"
+          title={t("Outcomes")}
+          description={t("Sessions by status")}
           isLoading={stats.isLoading}
           isEmpty={!s || s.total === 0}
           height={200}
-          table={{ columns: ["Status", "Sessions"], rows: statusRows.map((r) => [r.label, formatNumber(r.value)]) }}
+          table={{ columns: [t("Status"), t("Sessions")], rows: statusRows.map((r) => [t(r.label), formatNumber(r.value)]) }}
         >
           <DistributionBar
-            ariaLabel="Diagnostic sessions by status"
+            ariaLabel={t("Diagnostic sessions by status")}
             segments={DIAGNOSTIC_STATUSES.map((status) => ({
               key: status,
-              label: DIAGNOSTIC_STATUS_META[status].label,
+              label: t(DIAGNOSTIC_STATUS_META[status].label),
               value: s?.byStatus?.[status] ?? 0,
               color:
                 status === "COMPLETED"
@@ -276,47 +282,47 @@ function AnalyticsSection({ range }: { range: DateRangeValue }) {
           />
         </ChartCard>
         <ChartCard
-          title="Abandonment by stage"
-          description="Where patients stopped answering"
+          title={t("Abandonment by stage")}
+          description={t("Where patients stopped answering")}
           isLoading={stats.isLoading}
           isEmpty={sumCounts(s?.abandonmentByStage) === 0}
-          emptyLabel="No abandoned sessions in this period"
-          table={{ columns: ["Stage", "Abandoned"], rows: stageRows.map((r) => [r.label, formatNumber(r.value)]) }}
+          emptyLabel={t("No abandoned sessions in this period")}
+          table={{ columns: [t("Stage"), t("Abandoned")], rows: stageRows.map((r) => [r.label, formatNumber(r.value)]) }}
         >
-          <BreakdownBarChart data={stageRows} valueLabel="Abandoned" total={sumCounts(s?.abandonmentByStage)} />
+          <BreakdownBarChart data={translated(stageRows)} valueLabel={t("Abandoned")} total={sumCounts(s?.abandonmentByStage)} />
         </ChartCard>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ChartCard
-          title="Risk level at assessment"
-          description="Sessions by Mira risk level"
+          title={t("Risk level at assessment")}
+          description={t("Sessions by Mira risk level")}
           isLoading={stats.isLoading}
           isEmpty={sumCounts(s?.byRiskLevel) === 0}
-          table={{ columns: ["Risk level", "Sessions"], rows: riskRows.map((r) => [r.label, formatNumber(r.value)]) }}
+          table={{ columns: [t("Risk level"), t("Sessions")], rows: riskRows.map((r) => [t(r.label), formatNumber(r.value)]) }}
         >
-          <BreakdownBarChart data={riskRows} valueLabel="Sessions" total={sumCounts(s?.byRiskLevel)} />
+          <BreakdownBarChart data={translated(riskRows)} valueLabel={t("Sessions")} total={sumCounts(s?.byRiskLevel)} />
         </ChartCard>
         <ChartCard
-          title="Detected orientation"
-          description="Sessions by Mira orientation"
+          title={t("Detected orientation")}
+          description={t("Sessions by Mira orientation")}
           isLoading={stats.isLoading}
           isEmpty={sumCounts(s?.byOrientation) === 0}
-          table={{ columns: ["Orientation", "Sessions"], rows: orientationRows.map((r) => [r.label, formatNumber(r.value)]) }}
+          table={{ columns: [t("Orientation"), t("Sessions")], rows: orientationRows.map((r) => [t(r.label), formatNumber(r.value)]) }}
         >
-          <BreakdownBarChart data={orientationRows} valueLabel="Sessions" total={sumCounts(s?.byOrientation)} />
+          <BreakdownBarChart data={translated(orientationRows)} valueLabel={t("Sessions")} total={sumCounts(s?.byOrientation)} />
         </ChartCard>
       </div>
     </div>
   );
 }
 
-const columns = diagnosticColumns();
-
 export function DiagnosticsView() {
+  const t = useT();
   const list = useListState<Filters>(INITIAL, 20, { id: "diagnostics", urlKeys: URL_KEYS });
   const { filters, update } = list;
   const prefs = useTablePrefs("diagnostics");
+  const columns = diagnosticColumns(t);
   const [selected, setSelected] = useState<string | null>(null);
   const range: DateRangeValue = { from: filters.from, to: filters.to };
   const q = useApiQuery(["diagnostics", "list", list.params], () => diagnosticsApi.list(list.params), { keepPrevious: true });
@@ -324,53 +330,53 @@ export function DiagnosticsView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Diagnostics"
-        description="Mira diagnostic sessions: where patients stop, what orientation the model converges on, and how many sessions reach a clinician. Transcript content is never exposed."
-        actions={<DateRangeFilter value={range} onChange={(r) => update({ from: r.from, to: r.to })} allLabel="All time" />}
+        title={t("Diagnostics")}
+        description={t("Mira diagnostic sessions: where patients stop, what orientation the model converges on, and how many sessions reach a clinician. Transcript content is never exposed.")}
+        actions={<DateRangeFilter value={range} onChange={(r) => update({ from: r.from, to: r.to })} allLabel={t("All time")} />}
       />
 
       <AnalyticsSection range={range} />
 
       <ListCard
-        title="Diagnostic sessions"
-        description="Metadata for every Mira conversation recorded in the selected period"
+        title={t("Diagnostic sessions")}
+        description={t("Metadata for every Mira conversation recorded in the selected period")}
       >
         <FilterBar onReset={list.reset} canReset={list.isFiltered}>
           <SelectFilter
-            label="Status"
+            label={t("Status")}
             value={filters.status}
             options={optionsFrom(DIAGNOSTIC_STATUSES, DIAGNOSTIC_STATUS_META)}
             onChange={(v) => update({ status: v as DiagnosticStatus })}
           />
           <SelectFilter
-            label="Risk"
+            label={t("Risk")}
             value={filters.riskLevel}
             options={optionsFrom(RISK_LEVELS, RISK_META)}
             onChange={(v) => update({ riskLevel: v as RiskLevel })}
           />
           <SelectFilter
-            label="Orientation"
+            label={t("Orientation")}
             value={filters.orientation}
             options={optionsFrom(DISEASE_TYPES, DISEASE_LABELS)}
             onChange={(v) => update({ orientation: v as DiseaseType })}
           />
           <SelectFilter
-            label="Language"
+            label={t("Language")}
             value={filters.language}
             options={optionsFrom(LANGUAGES, LANGUAGE_LABELS)}
             onChange={(v) => update({ language: v as Language })}
           />
           <BooleanFilter
-            label="Claimed"
+            label={t("Claimed")}
             value={filters.claimed}
             onChange={(v) => update({ claimed: v })}
-            trueLabel="Claimed"
-            falseLabel="Unclaimed"
+            trueLabel={t("Claimed")}
+            falseLabel={t("Unclaimed")}
           />
         </FilterBar>
         <TableToolbar
           total={q.data?.total}
-          noun="sessions"
+          noun={t("sessions")}
           isFetching={q.isFetching}
           activeFilterCount={list.activeFilterCount}
           columns={columns}
@@ -390,7 +396,7 @@ export function DiagnosticsView() {
           onRetry={q.refetch}
           onRowClick={(d) => setSelected(d.id)}
           activeRowKey={selected}
-          emptyTitle={list.isFiltered ? "No sessions match these filters" : "No diagnostic sessions recorded"}
+          emptyTitle={list.isFiltered ? t("No sessions match these filters") : t("No diagnostic sessions recorded")}
         />
         {q.data && (
           <Pagination

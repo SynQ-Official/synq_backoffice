@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { API_BASE, withAdminToken } from "@/lib/auth/server-session";
+import { API_BASE, SessionUnavailableError, clientIpHeaders, withAdminToken } from "@/lib/auth/server-session";
 
 /**
  * Same-origin proxy: /api/admin/<path> → {API}/api/v1/admin/<path>.
@@ -7,6 +7,8 @@ import { API_BASE, withAdminToken } from "@/lib/auth/server-session";
  * 401, and streams the backend response (JSON envelopes and CSV exports) back
  * unchanged. Authorization stays entirely on the backend.
  */
+
+const NO_STORE = { "Cache-Control": "no-store" };
 
 type Params = { params: Promise<{ path: string[] }> };
 
@@ -18,14 +20,15 @@ async function proxy(req: NextRequest, { params }: Params) {
   const { path } = await params;
   // Role isolation: never let a crafted segment ("..", "%2e%2e") climb out of /api/v1/admin.
   if (path.some((segment) => segment === "" || segment === "." || segment === ".." || /[\\/]/.test(segment))) {
-    return NextResponse.json({ success: false, statusCode: 400, message: "Invalid admin API path." }, { status: 400 });
+    return NextResponse.json({ success: false, statusCode: 400, message: "Invalid admin API path." }, { status: 400, headers: NO_STORE });
   }
   const target = `${API_BASE}/api/v1/admin/${path.map(encodeURIComponent).join("/")}${req.nextUrl.search}`;
   const hasBody = !["GET", "HEAD"].includes(req.method);
   const body = hasBody ? await req.text() : undefined;
 
-  const forwardedFor = req.headers.get("x-forwarded-for");
   const userAgent = req.headers.get("user-agent");
+  // The client IP comes only from the back office's own proxy headers, never from the request (see client-ip.ts).
+  const clientHeaders = await clientIpHeaders();
 
   let res: Response | null;
   try {
@@ -35,28 +38,35 @@ async function proxy(req: NextRequest, { params }: Params) {
         headers: {
           Authorization: `Bearer ${token}`,
           ...(hasBody ? { "Content-Type": req.headers.get("content-type") || "application/json" } : {}),
-          ...(forwardedFor ? { "X-Forwarded-For": forwardedFor } : {}),
+          ...clientHeaders,
           ...(userAgent ? { "User-Agent": userAgent } : {}),
         },
         body: body || undefined,
         cache: "no-store",
       }),
     );
-  } catch {
+  } catch (error) {
+    if (error instanceof SessionUnavailableError) {
+      return NextResponse.json(
+        { success: false, statusCode: 503, message: error.message, code: "SESSION_UNAVAILABLE" },
+        { status: 503, headers: NO_STORE },
+      );
+    }
+    console.error(`Cannot reach the SynQ API at ${API_BASE}.`);
     return NextResponse.json(
-      { success: false, statusCode: 502, message: `Cannot reach the SynQ API at ${API_BASE}.` },
-      { status: 502 },
+      { success: false, statusCode: 502, message: "The SynQ service cannot be reached right now. Try again in a moment." },
+      { status: 502, headers: NO_STORE },
     );
   }
 
   if (!res) {
     return NextResponse.json(
       { success: false, statusCode: 401, message: "Your session expired. Please sign in again." },
-      { status: 401 },
+      { status: 401, headers: NO_STORE },
     );
   }
 
-  const headers = new Headers({ "Cache-Control": "no-store" });
+  const headers = new Headers(NO_STORE);
   for (const name of FORWARDED_RESPONSE_HEADERS) {
     const value = res.headers.get(name);
     if (value) headers.set(name, value);

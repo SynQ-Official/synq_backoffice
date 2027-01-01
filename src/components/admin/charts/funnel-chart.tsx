@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowDown } from "lucide-react";
+import { useT } from "@/i18n/I18nProvider";
 import { formatNumber, formatRatio } from "@/lib/formatters";
 import { ORDINAL } from "./chart-theme";
 
@@ -18,9 +19,10 @@ export interface FunnelStep {
  * ordinal ramp, and each transition shows its step conversion rate.
  */
 export function FunnelChart({ steps }: { steps: FunnelStep[] }) {
+  const t = useT();
   const base = steps[0]?.count || 0;
   return (
-    <ol className="space-y-1.5" aria-label="Conversion funnel">
+    <ol className="space-y-1.5" aria-label={t("Conversion funnel")}>
       {steps.map((step, i) => {
         const width = base > 0 ? Math.max((step.count / base) * 100, step.count > 0 ? 1.5 : 0) : 0;
         return (
@@ -29,7 +31,7 @@ export function FunnelChart({ steps }: { steps: FunnelStep[] }) {
               <div className="flex items-center gap-1.5 py-1 pl-1 text-xs text-muted-foreground">
                 <ArrowDown className="size-3" aria-hidden />
                 <span className="tabular-nums">{formatRatio(step.rate)}</span>
-                <span>from previous step</span>
+                <span>{t("from previous step")}</span>
               </div>
             )}
             <div className="flex items-center gap-3">

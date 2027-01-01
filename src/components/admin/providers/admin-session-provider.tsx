@@ -66,8 +66,19 @@ export function AdminSessionProvider({
   }, [redirectToSignIn]);
 
   useEffect(() => {
-    void load();
-    // Load once per mount; navigation inside the shell keeps the session.
+    // Load once per mount; navigation inside the shell keeps the session. Same steps as `load`, inline so the effect only sets state after the await.
+    void (async () => {
+      try {
+        const admin = await authApi.me();
+        setState({ status: "ready", admin });
+      } catch (error) {
+        if (error instanceof AuthError && error.status === 401) {
+          redirectToSignIn("expired");
+          return;
+        }
+        setState({ status: "error", message: (error as Error).message });
+      }
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

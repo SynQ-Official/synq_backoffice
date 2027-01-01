@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { BarChart3, Table2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useT } from "@/i18n/I18nProvider";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
@@ -27,7 +28,7 @@ export function ChartCard({
   error,
   onRetry,
   isEmpty,
-  emptyLabel = "No data for this period",
+  emptyLabel,
   height = 260,
   table,
   footer,
@@ -48,6 +49,7 @@ export function ChartCard({
   className?: string;
   children?: ReactNode;
 }) {
+  const t = useT();
   const [showTable, setShowTable] = useState(false);
   const ready = !isLoading && !error && !isEmpty;
 
@@ -66,8 +68,8 @@ export function ChartCard({
               size="icon-sm"
               onClick={() => setShowTable((v) => !v)}
               aria-pressed={showTable}
-              aria-label={showTable ? "Show chart" : "Show data table"}
-              title={showTable ? "Show chart" : "Show data table"}
+              aria-label={showTable ? t("Show chart") : t("Show data table")}
+              title={showTable ? t("Show chart") : t("Show data table")}
             >
               {showTable ? <BarChart3 /> : <Table2 />}
             </Button>
@@ -81,7 +83,7 @@ export function ChartCard({
           <Skeleton style={{ height }} className="w-full" />
         ) : isEmpty ? (
           <div style={{ minHeight: height }} className="flex items-center justify-center">
-            <EmptyState compact title={emptyLabel} />
+            <EmptyState compact title={emptyLabel ?? t("No data for this period")} />
           </div>
         ) : showTable && table ? (
           <div className="overflow-x-auto" style={{ minHeight: height }}>
