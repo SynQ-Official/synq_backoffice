@@ -190,6 +190,8 @@ export interface CrisisEvent {
   detectedDisease: DiseaseType | null;
   detectedRiskLevel: RiskLevel;
   nlpScore: number | null;
+  /** Words that flagged the crisis; the API returns them for crisis events. */
+  flaggedWords?: string[];
   handledAt: string | null;
   escalatedAt: string | null;
   slaBreached: boolean;
@@ -226,7 +228,6 @@ export interface ClinicalAlert {
   status: AlertStatus;
   title: string;
   crisisEventId: string | null;
-  journalEntryId: string | null;
   routedToId: string | null;
   routedTo: { id: string; firstName: string; lastName: string; status: PsychologistStatus } | null;
   slaDeadline: string | null;
@@ -240,6 +241,10 @@ export interface ClinicalAlert {
   createdAt: string;
   updatedAt: string;
   slaBreached: boolean;
+  /** Set for CRISIS and HIGH_RISK_JOURNAL alerts. */
+  crisisWords?: string[];
+  /** True while the alert is waiting for a clinician (UNROUTED signal). */
+  signal?: boolean;
 }
 
 /* ----------------------------------------------------------- Diagnostics */

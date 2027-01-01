@@ -49,7 +49,7 @@ export function UserStatusDialog({
   const valid = status !== user.status && reason.trim().length > 0 && reason.length <= REASON_MAX;
 
   return (
-    <FormDialog
+    <FormDialog error={mutation.error}
       open={open}
       onOpenChange={onOpenChange}
       title="Change account status"
@@ -107,7 +107,7 @@ export function UserEditDialog({
   const valid = Object.keys(changes).length > 0 && !nicknameError && !emailError;
 
   return (
-    <FormDialog
+    <FormDialog error={mutation.error}
       open={open}
       onOpenChange={onOpenChange}
       title="Edit account details"

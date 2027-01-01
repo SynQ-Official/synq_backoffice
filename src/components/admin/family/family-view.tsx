@@ -28,13 +28,14 @@ const STATUS_META: Record<FamilyStatus, StatusMeta> = {
   REJECTED: { label: "Rejected", tone: "neutral" },
   SUSPENDED: { label: "Suspended", tone: "warning" },
   REVOKED: { label: "Revoked", tone: "danger" },
+  AUTONOMOUS: { label: "Without clinician", tone: "info" },
 };
 const STATUSES = Object.keys(STATUS_META) as FamilyStatus[];
 const RELATIONSHIP: Record<FamilyLinkRow["relationship"], string> = { MOTHER: "Mother", FATHER: "Father", LEGAL_GUARDIAN: "Legal guardian", OTHER_CAREGIVER: "Other caregiver" };
 const EVENT_LABEL: Record<string, string> = {
   CHILD_PROFILE_CREATED: "Child profile created", FAMILY_LINK_SUBMITTED: "Request sent", FAMILY_LINK_APPROVED: "Approved by clinician",
   FAMILY_LINK_REJECTED: "Rejected by clinician", FAMILY_LINK_ACTIVATED: "Confirmed by parent", FAMILY_LINK_SUSPENDED: "Suspended",
-  FAMILY_LINK_REINSTATED: "Reinstated", FAMILY_LINK_REVOKED: "Revoked", FAMILY_LINK_REASSIGNED: "Sent to another clinician",
+  FAMILY_LINK_REINSTATED: "Reinstated", FAMILY_LINK_REVOKED: "Revoked", FAMILY_LINK_REASSIGNED: "Sent to another clinician", FAMILY_LINK_AUTONOMOUS: "Started without a clinician",
   FAMILY_PERMISSIONS_CHANGED: "Permissions changed", FAMILY_DATA_VIEWED: "Parent viewed data", CHILD_SIGN_IN_ENABLED: "Child sign-in issued",
   RELATIONSHIP_CREATED: "Clinical relationship opened", TRACK_ASSIGNED: "Care path set", TRACK_REASSIGNED: "Care path changed",
 };
@@ -127,7 +128,7 @@ function ReassignDialog({ row, onClose }: { row: FamilyLinkRow; onClose: () => v
   const [reason, setReason] = useState("");
   const m = useApiMutation(() => familyApi.reassign(row.id, row.version, email.trim(), reason.trim()), { invalidate: ["family-links"], successMessage: "Request sent to the other clinician", onSuccess: onClose });
   return (
-    <FormDialog open onOpenChange={(o) => !o && onClose()} title="Send to another clinician" description="Only while no clinician has decided. The new clinician reviews it from scratch." submitLabel="Send" isPending={m.isPending} canSubmit={email.includes("@") && reason.trim().length >= 3} onSubmit={() => void m.mutate(undefined)}>
+    <FormDialog error={m.error} open onOpenChange={(o) => !o && onClose()} title="Send to another clinician" description="Only while no clinician has decided. The new clinician reviews it from scratch." submitLabel="Send" isPending={m.isPending} canSubmit={email.includes("@") && reason.trim().length >= 3} onSubmit={() => void m.mutate(undefined)}>
       <Field label="Clinician email on SynQ" htmlFor="fam-email"><Input id="fam-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
       <Field label="Reason" htmlFor="fam-reason"><Input id="fam-reason" value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} /></Field>
     </FormDialog>

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { Column } from "@/components/admin/shared/data-table";
 import { ConfirmDialog } from "@/components/admin/shared/confirm-dialog";
-import { CopyableId, DetailDrawer, DetailRow, DetailSection, PrivacyNote } from "@/components/admin/shared/detail";
+import { CopyableId, CrisisWordsRow, DetailDrawer, DetailRow, DetailSection, PrivacyNote } from "@/components/admin/shared/detail";
 import { Field, FormDialog } from "@/components/admin/shared/form-dialog";
 import { Can } from "@/components/admin/shared/permission";
 import { ErrorState, LoadingBlock } from "@/components/admin/shared/states";
@@ -18,6 +18,7 @@ import { crisisApi } from "@/lib/api/clinical";
 import { CRISIS_STATUS_META, TRIGGER_META } from "@/lib/constants/status";
 import { formatDateTime, formatDeadline, formatNumber, humanize, patientRef } from "@/lib/formatters";
 import type { CrisisEvent, CrisisStatus } from "@/types/admin";
+import type { ApiError } from "@/lib/api/client";
 
 const NOTE_MAX = 500;
 const REASON_MAX = 300;
@@ -78,6 +79,7 @@ function ReasonDialog({
   maxLength,
   submitLabel,
   isPending,
+  error,
   onSubmit,
 }: {
   open: boolean;
@@ -89,6 +91,7 @@ function ReasonDialog({
   maxLength: number;
   submitLabel: string;
   isPending: boolean;
+  error?: ApiError | null;
   onSubmit: (value: string) => Promise<boolean | void> | boolean | void;
 }) {
   const [value, setValue] = useState("");
@@ -97,6 +100,7 @@ function ReasonDialog({
 
   return (
     <FormDialog
+      error={error}
       open={open}
       onOpenChange={(next) => {
         if (!next) setValue("");
@@ -238,6 +242,7 @@ export function CrisisDrawer({ crisisId, onClose }: { crisisId: string | null; o
                 <StatusBadge value={c.triggerType} meta={TRIGGER_META} />
               </DetailRow>
               <DetailRow label="NLP score">{c.nlpScore === null ? "—" : formatNumber(c.nlpScore, 2)}</DetailRow>
+              <CrisisWordsRow words={c.flaggedWords} />
               <DetailRow label="Detected">{formatDateTime(c.createdAt)}</DetailRow>
             </DetailSection>
 
@@ -304,7 +309,7 @@ export function CrisisDrawer({ crisisId, onClose }: { crisisId: string | null; o
             )}
 
             <PrivacyNote>
-              The patient message, flagged words, trigger payload and resolution note are never returned by the admin API and are
+              The patient message, trigger payload and resolution note are never returned by the admin API and are
               therefore not shown here.
             </PrivacyNote>
           </>
@@ -321,6 +326,7 @@ export function CrisisDrawer({ crisisId, onClose }: { crisisId: string | null; o
         maxLength={NOTE_MAX}
         submitLabel="Resolve crisis"
         isPending={resolve.isPending}
+        error={resolve.error}
         onSubmit={async (note) => !!(await resolve.mutate(note))}
       />
       <ReasonDialog
@@ -333,6 +339,7 @@ export function CrisisDrawer({ crisisId, onClose }: { crisisId: string | null; o
         maxLength={REASON_MAX}
         submitLabel="Escalate"
         isPending={escalate.isPending}
+        error={escalate.error}
         onSubmit={async (reason) => !!(await escalate.mutate(reason))}
       />
       <ConfirmDialog

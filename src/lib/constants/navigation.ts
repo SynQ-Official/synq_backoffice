@@ -17,6 +17,7 @@ import {
   Siren,
   Sparkles,
   Stethoscope,
+  Radio,
   Users,
   UserRoundCheck,
   type LucideIcon,
@@ -43,6 +44,7 @@ export const NAVIGATION: NavGroup[] = [
     items: [
       { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard, permissions: ["dashboard.overview"] },
       { label: "System health", href: "/admin/system", icon: HeartPulse, permissions: ["system.view"] },
+      { label: "Live users", href: "/admin/realtime", icon: Radio, permissions: ["realtime.view"] },
     ],
   },
   {

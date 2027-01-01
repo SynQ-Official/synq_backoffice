@@ -1,7 +1,7 @@
 import { api } from "./client";
 
 /** Mirrors `synq_backend/src/modules/family/admin-family.*`. No clinical content (observations, notes) is exposed. */
-export type FamilyStatus = "DRAFT" | "PENDING_REVIEW" | "APPROVED" | "ACTIVE" | "REJECTED" | "SUSPENDED" | "REVOKED";
+export type FamilyStatus = "DRAFT" | "PENDING_REVIEW" | "APPROVED" | "ACTIVE" | "REJECTED" | "SUSPENDED" | "REVOKED" | "AUTONOMOUS";
 
 export interface FamilyLinkRow {
   id: string;

@@ -1,4 +1,5 @@
 import { SESSION_EXPIRED_EVENT } from "@/lib/auth/constants";
+import { fieldErrorsOf, outcomeUnknown, type FieldError } from "../field-errors";
 
 /**
  * Browser API client for the admin back-office. All calls go to the same-origin
@@ -13,9 +14,21 @@ export class ApiError extends Error {
     public readonly status: number,
     /** Machine-readable backend error code (e.g. LICENSE_ALREADY_REJECTED), when present. */
     public readonly code?: string,
+    /** The whole error body, for `errors[]` (the fields the API refused, with stable codes). */
+    public readonly payload?: unknown,
   ) {
     super(message);
     this.name = "ApiError";
+  }
+
+  /** The fields the API refused, in its order; empty when the answer names none. */
+  get fieldErrors(): FieldError[] {
+    return fieldErrorsOf(this.payload);
+  }
+
+  /** No answer came (offline, timeout, gateway): the change may or may not have been saved. */
+  get outcomeUnknown() {
+    return outcomeUnknown(this.status);
   }
 
   get isUnauthorized() {
@@ -98,7 +111,7 @@ async function send(path: string, init: { method?: string; query?: QueryParams; 
       : null;
     if (res.status === 401) notifySessionExpired();
     const code = payload && typeof payload === "object" && "code" in payload && typeof payload.code === "string" ? payload.code : undefined;
-    throw new ApiError(messageFrom(payload, res.status), res.status, code);
+    throw new ApiError(messageFrom(payload, res.status), res.status, code, payload);
   }
   return res;
 }

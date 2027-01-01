@@ -34,10 +34,12 @@ const PERMISSIONS = {
   "crisis.manage": ["ADMIN"],
   "alerts.view": ["ADMIN"],
   "alerts.reroute": ["ADMIN"],
+  "alerts.dismiss": ["ADMIN"],
   // Emergency takeover: operational supervision only (the API refuses SUPPORT and FINANCE on every route).
   "emergency.view": ["ADMIN"],
   "emergency.manage": ["ADMIN"],
   "diagnostics.view": ["ADMIN"],
+  "realtime.view": ["ADMIN"],
   "analytics.view": ["ADMIN"],
 
 

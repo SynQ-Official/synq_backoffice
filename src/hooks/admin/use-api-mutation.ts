@@ -23,6 +23,11 @@ export function describeApiError(error: ApiError): { title: string; description?
       description: `${error.message} No data was changed.`,
     };
   }
+  // No answer came: the change may be saved. Said plainly, so it is checked before it is sent a second time.
+  if (error.outcomeUnknown) {
+    return { title: "Result not confirmed", description: "The change may or may not have been saved. Check the list before trying again." };
+  }
+  if (error.status === 400 && error.fieldErrors.length > 0) return { title: "Nothing was saved", description: "Check the marked fields and try again." };
   if (error.isConflict) return { title: "Action no longer possible", description: error.message };
   if (error.isForbidden) return { title: "Not permitted", description: error.message };
   return { title: "Something went wrong", description: error.message };
@@ -34,6 +39,8 @@ export function useApiMutation<TVars, TResult = unknown>(
 ) {
   const [isPending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  // One request at a time: a double click or a held Enter must not send the same change twice.
+  const inFlight = useRef(false);
   const optionsRef = useRef(options);
   const fnRef = useRef(mutationFn);
   useEffect(() => {
@@ -43,6 +50,8 @@ export function useApiMutation<TVars, TResult = unknown>(
 
   const mutate = useCallback(
     async (vars: TVars): Promise<TResult | undefined> => {
+      if (inFlight.current) return undefined;
+      inFlight.current = true;
       const opts = optionsRef.current;
       setPending(true);
       setError(null);
@@ -65,6 +74,7 @@ export function useApiMutation<TVars, TResult = unknown>(
         opts.onError?.(apiError, vars);
         return undefined;
       } finally {
+        inFlight.current = false;
         setPending(false);
       }
     },

@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Check, Copy, ShieldCheck } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
@@ -76,6 +77,20 @@ export function CopyableId({ value, display }: { value: string; display?: string
       <span className="truncate">{display ?? value}</span>
       {copied ? <Check className="size-3 shrink-0 text-success" /> : <Copy className="size-3 shrink-0" />}
     </button>
+  );
+}
+
+/** Words that flagged a crisis, shown only when the API returns some. */
+export function CrisisWordsRow({ words }: { words?: string[] | null }) {
+  if (!words?.length) return null;
+  return (
+    <DetailRow label="Crisis words">
+      <span className="flex flex-wrap justify-end gap-1">
+        {words.map((word) => (
+          <Badge key={word} tone="outline">{word}</Badge>
+        ))}
+      </span>
+    </DetailRow>
   );
 }
 

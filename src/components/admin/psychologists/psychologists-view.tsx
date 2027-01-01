@@ -58,7 +58,7 @@ function EditDialog({ p, onClose }: { p: PsychologistDetail; onClose: () => void
     { invalidate: ["psychologists", "assignments", "coverage"], successMessage: "Clinician updated", onSuccess: onClose },
   );
   return (
-    <FormDialog open onOpenChange={(o) => !o && onClose()} title={`Edit ${fullName(p)}`} description="Clinic and role decide who sees whose on-call rota and which clinical actions are allowed." isPending={m.isPending} onSubmit={() => void m.mutate(undefined)}>
+    <FormDialog error={m.error} open onOpenChange={(o) => !o && onClose()} title={`Edit ${fullName(p)}`} description="Clinic and role decide who sees whose on-call rota and which clinical actions are allowed." isPending={m.isPending} onSubmit={() => void m.mutate(undefined)}>
       <Field label="Clinic" htmlFor="ps-clinic" hint="Cover and on-call rotas are shared inside a clinic.">
         <Select value={clinicId} onValueChange={setClinicId}>
           <SelectTrigger id="ps-clinic"><SelectValue placeholder="No clinic" /></SelectTrigger>
